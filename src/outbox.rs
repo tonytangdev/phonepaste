@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime};
 
 use crate::Fingerprint;
 
@@ -14,7 +14,8 @@ const SOON: Duration = Duration::from_secs(2);
 
 struct Left {
     content: String,
-    at: Instant,
+    /// By the clock on the wall, which goes on while the computer sleeps.
+    at: SystemTime,
 }
 
 /// Kept in memory only, and no more than the last thing for each device.
@@ -30,13 +31,11 @@ pub struct Outbox {
 
 impl Outbox {
     pub(crate) fn leave(&self, device: Fingerprint, content: &str) {
-        let mut waiting = self.waiting();
-        waiting.retain(|_, left| left.is_fresh());
-        waiting.insert(
+        self.waiting().insert(
             device,
             Left {
                 content: content.to_owned(),
-                at: Instant::now(),
+                at: SystemTime::now(),
             },
         );
     }
@@ -45,7 +44,15 @@ impl Outbox {
     pub(crate) fn take(&self, device: &Fingerprint) -> Option<String> {
         let left = self.waiting().remove(device)?;
         self.taken.notify_all();
-        left.is_fresh().then_some(left.content)
+        left.is_fresh(SystemTime::now()).then_some(left.content)
+    }
+
+    /// Whether something still waits, and this has to be called again: a password
+    /// must not stay for a device that never comes.
+    pub fn forget_old(&self, now: SystemTime) -> bool {
+        let mut waiting = self.waiting();
+        waiting.retain(|_, left| left.is_fresh(now));
+        !waiting.is_empty()
     }
 
     /// Waits a moment for `device` to fetch what was left for it.
@@ -64,7 +71,9 @@ impl Outbox {
 }
 
 impl Left {
-    fn is_fresh(&self) -> bool {
-        self.at.elapsed() < WAITS
+    fn is_fresh(&self, now: SystemTime) -> bool {
+        // A clock that was set back is no reason to keep it for longer.
+        let since = now.duration_since(self.at).unwrap_or_else(|e| e.duration());
+        since < WAITS
     }
 }
