@@ -6,6 +6,7 @@
 )]
 
 use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 #[expect(
     dead_code,
@@ -112,6 +113,18 @@ async fn only_the_last_thing_sent_is_handed_over() {
 
     let arrived = collect(&computer, &iphone()).await;
     assert_eq!(arrived, (200, "text\nsecond".into()));
+    assert_eq!(collect(&computer, &iphone()).await, nothing("V"));
+}
+
+#[tokio::test]
+async fn what_the_phone_does_not_come_for_is_gone_after_five_minutes() {
+    let computer = computer_paired_with(&[iphone()]);
+    let after = |minutes| SystemTime::now() + Duration::from_mins(minutes);
+
+    send(&computer, "hunter2").await;
+    assert!(computer.outbox.forget_old(after(4)));
+    assert!(!computer.outbox.forget_old(after(5)));
+
     assert_eq!(collect(&computer, &iphone()).await, nothing("V"));
 }
 

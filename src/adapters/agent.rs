@@ -2,6 +2,7 @@
 
 use std::io;
 use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 use phonepaste::{Devices, Fingerprint, Me, Options, Outbox, Pairing, Ready, Shortcut};
 
@@ -12,6 +13,8 @@ use super::person::{AtThisComputer, Question, computer_name};
 use super::storage::{self, Identity};
 use super::this_computer::ThisComputer;
 use super::{encryption, network};
+
+const BETWEEN_LOOKS_AT_THE_OUTBOX: Duration = Duration::from_secs(1);
 
 pub(crate) struct Agent {
     pub(crate) devices: Arc<Devices>,
@@ -84,6 +87,9 @@ impl Agent {
         let (devices, outbox) = (Arc::clone(&self.devices), Arc::clone(&self.outbox));
         std::thread::spawn(move || {
             phonepaste::send_clipboard_to(&ThisComputer, &courier, &outbox, &devices, &device);
+            while outbox.forget_old(SystemTime::now()) {
+                std::thread::sleep(BETWEEN_LOOKS_AT_THE_OUTBOX);
+            }
         });
     }
 }
