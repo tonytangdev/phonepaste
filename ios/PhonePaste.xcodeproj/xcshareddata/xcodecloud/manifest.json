@@ -1,0 +1,9 @@
+{
+  "id" : "3ecaa15d-31fd-4c0f-aed6-11b59d2196b1",
+  "targets" : [
+    {
+      "id" : "c9c8cd1f-cb9a-43c0-8bc4-ff101c2fd36a",
+      "name" : "PhonePaste"
+    }
+  ]
+}
