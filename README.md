@@ -171,15 +171,8 @@ To build it instead, run `cd android && ./gradlew :app:assembleDebug`; the app i
 
 ### From iPhone or iPad
 
-It is not on the App Store yet. To run it on your own device you need a Mac with
-Xcode, an Apple developer account, and iOS or iPadOS 18 or later:
-
-1. Write your team's ID in `ios/Config/Local.xcconfig`, which git ignores:
-   `DEVELOPMENT_TEAM = ABCDE12345`
-2. Open `ios/PhonePaste.xcodeproj` and change the three bundle identifiers and the app
-   group to ones your team owns, unless it is the team that publishes PhonePaste.
-3. Run it on the device, allow it to find devices on the local network, and pair.
-
+Install it from the [App Store](https://apps.apple.com/app/id6849346163); it needs iOS
+or iPadOS 18 or later. Open it, allow it to find devices on the local network, and pair.
 After that:
 
 - **Share** a link or text from any app and pick PhonePaste.
@@ -194,6 +187,14 @@ Screen or to the Action button. The same action is in Shortcuts.
 The computer keeps only the last thing you sent, in memory, for five minutes, and hands
 it to that device once. PhonePaste shows which keys send to this device; the computer
 gives it some the first time the app is open after pairing.
+
+To build it instead, you need a Mac with Xcode and an Apple developer account:
+
+1. Write your team's ID in `ios/Config/Local.xcconfig`, which git ignores:
+   `DEVELOPMENT_TEAM = ABCDE12345`
+2. Open `ios/PhonePaste.xcodeproj` and change the three bundle identifiers and the app
+   group to ones your team owns, unless it is the team that publishes PhonePaste.
+3. Run it on the device.
 
 ## Develop
 
@@ -220,6 +221,13 @@ on it and the `release` environment is approved, both appear under Releases, sig
 The same run keeps `play-bundle`, the signed bundle for Google Play. Download it from
 the run's page and upload it in the Play Console by hand. The texts, pictures and answers
 the Play Console asks for are in [android/play/listing.md](android/play/listing.md).
+
+The iOS app is released by hand. Set `MARKETING_VERSION` in
+`ios/Config/PhonePaste.xcconfig` to the new version and raise `CURRENT_PROJECT_VERSION`,
+which App Store Connect never accepts twice. Choose **Product > Archive** in Xcode and
+upload the archive to App Store Connect. Then create the version there with the same
+number, add the build to it, and submit it for review. What it asks for, texts and
+screenshots included, is in [ios/appstore/listing.md](ios/appstore/listing.md).
 
 The environment holds these secrets:
 
