@@ -57,10 +57,11 @@ Keywords (100 characters at most, commas without spaces):
   differs from this field.
 
 Screenshots: the `iphone-*.png` and `ipad-*.png` beside this file, in the order of their
-numbers. Apple requires a set for the largest iPhone (1320 × 2868) and, because the app
-runs on iPad, one for the largest iPad (2048 × 2732 is accepted). They come from the
-simulators, with the paired computer written into the app's settings: use a computer
-named `macbook-pro`, made-up text, and a status bar in English at 9:41.
+numbers. Apple asks for a set for the iPhone with Dynamic Island, medium screen
+(1206 × 2622) and, because the app runs on iPad, one for the 13-inch iPad (2048 × 2732).
+They have no alpha channel, which App Store Connect refuses. They come
+from the simulators, with the paired computer written into the app's settings: use a
+computer named `macbook-pro`, made-up text, and a status bar in English at 9:41.
 
 ## App Review
 
