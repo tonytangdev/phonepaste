@@ -4,14 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
-  # A release passes the same gate first: see release.yml.
-  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # On main every commit finishes: a release needs the result of its own.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -33,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
     defaults:
       run:
         shell: bash
@@ -50,9 +49,6 @@ jobs:
       - run: rustc --version && cargo clippy --version && cargo fmt --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: make check-rust
-      - name: Build the Mac app the way a release does
-        if: runner.os == 'macOS'
-        run: make mac-app VERSION=0.0.0
 
   dependencies:
     name: Desktop agent dependencies
@@ -83,14 +79,18 @@ jobs:
           name: android-lint-report
           path: android/app/build/reports/
 
-  ios:
-    name: iOS app
+  # One job for both, because each one more waits for a machine with a Mac.
+  apple:
+    name: Mac and iOS apps
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: rustc --version && cargo clippy --version && cargo fmt --version
       - run: xcodebuild -version && xcrun swift-format --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: make check-rust
       - run: make check-ios
-      - name: Build the iOS app the way a release does
-        run: make ios-archive VERSION=0.0.0 BUILD=1
+      - name: Build both apps the way a release does
+        run: make mac-app VERSION=0.0.0 && make ios-archive VERSION=0.0.0 BUILD=1
