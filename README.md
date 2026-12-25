@@ -63,7 +63,7 @@ Uninstall it under Settings → Apps. Your paired devices stay in
 ### Update
 
 PhonePaste checks for a newer version once a day and tells you about each one once. Its
-icon in the menu bar has a dot for as long as one is waiting, and fades while it checks or
+icon in the menu bar, or in the corner of the taskbar, has a dot for as long as one is waiting, and fades while it checks or
 updates. Click
 that notification, or choose **Update to PhonePaste …** in the menu: it downloads the new
 version, checks that it is signed by the same developer, restarts and says so. Your
@@ -73,11 +73,8 @@ devices stay paired. If macOS does not let it replace itself, the download page 
 of the latest release and sends nothing about you or your devices, though GitHub sees your IP
 address, as any website does. Turn off **Check for updates every day** under **Settings** to stop it.
 
-On Windows it does not replace itself yet: the same menu item and notification open the
-download page. Open the new installer over the old version; your devices stay paired.
-
-Versions up to 0.9.0 cannot do this yet: download the next one by hand and drag it over the
-old one. An app you built yourself does not update itself.
+Versions up to 0.9.0 on a Mac, and up to 0.14.0 on Windows, cannot do this yet: download the
+next one by hand and drag it over the old one, or on Windows open its installer. An app you built yourself does not update itself.
 
 ## Pair
 

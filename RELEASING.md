@@ -4,10 +4,12 @@ Push a version tag from `main`:
 
     git tag v0.1.0 && git push origin v0.1.0
 
-The tag becomes the version of every app, and has to be three numbers: Mac
-apps look for `v1.2.3` and for `PhonePaste.dmg` in the latest release to update themselves. Once CI has passed
+The tag becomes the version of every app, and has to be three numbers: to
+update themselves, the apps on computers look for `v1.2.3` in the latest release, and for `PhonePaste.dmg` or
+`PhonePaste-Setup.exe` with its `.sig`. Once CI has passed
 on `main` for that commit and the `release` environment is approved, the Mac app, the APK and the Windows installer
-appear under Releases. All but the Windows installer are signed.
+appear under Releases. The Windows installer is signed with a key of
+our own only, which the app checks before it updates itself; Windows still warns about it.
 
 The same run sends a phone app to its store when the tagged commit has a What's New text
 for that version:
@@ -42,6 +44,7 @@ The environment holds these secrets:
 | `ANDROID_KEYSTORE_PASSWORD` | Its password. |
 | `MAC_CERTIFICATE_BASE64` | A "Developer ID Application" certificate with its key, exported as `.p12`. |
 | `MAC_CERTIFICATE_PASSWORD` | The password chosen while exporting it. |
+| `WINDOWS_UPDATE_KEY` | The Ed25519 key, as PEM, that `packaging/windows/update-key.der` belongs to. Every release must use the same one, or the Windows app refuses the update and everyone has to install by hand. |
 | `NOTARY_KEY_BASE64` | An App Store Connect API team key (`.p8`) with the Developer role. |
 | `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` | Its two identifiers, shown next to it in App Store Connect. |
 | `PLAY_SERVICE_ACCOUNT_JSON` | The JSON key of a Google Cloud service account, invited in the Play Console with the right to release this app. Its project needs the Google Play Android Developer API turned on. |
@@ -51,4 +54,4 @@ The environment holds these secrets:
 | `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID` | Its two identifiers. |
 
 The secrets named `_BASE64` are files stored as one line of text: `base64 -i file | pbcopy`.
-The Google key and `APP_STORE_KEY` are stored as they are.
+The Google key, `APP_STORE_KEY` and `WINDOWS_UPDATE_KEY` are stored as they are.
