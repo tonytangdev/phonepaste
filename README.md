@@ -242,8 +242,8 @@ Push a version tag from `main`:
     git tag v0.1.0 && git push origin v0.1.0
 
 The tag becomes the version of every app, and has to be three numbers: Mac
-apps look for `v1.2.3` and for `PhonePaste.dmg` in the latest release to update themselves. Once `make check` passes
-on it and the `release` environment is approved, the Mac app and the APK appear under Releases, signed.
+apps look for `v1.2.3` and for `PhonePaste.dmg` in the latest release to update themselves. Once CI has passed
+on `main` for that commit and the `release` environment is approved, the Mac app and the APK appear under Releases, signed.
 
 The same run sends a phone app to its store when the tagged commit has a What's New text
 for that version:
@@ -255,7 +255,11 @@ for that version:
 
 Without the text, that store keeps the version it has, which suits a release that only
 changes the computer. GitHub asks for approval again before the Google Play job, which waits
-for the release to be published.
+for the release to be published, and before the submission to Apple, which waits for the upload.
+
+A release does not repeat the checks: it waits for the ones on `main`. When GitHub has no
+machine with a Mac for 15 minutes, it gives up on a job. Run the failed jobs again, those on
+`main` first; what already worked is kept.
 
 While Apple still reviews one version, it refuses the next: run the failed job again once
 the review is over. Screenshots and the other texts are changed by hand, from
