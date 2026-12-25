@@ -26,10 +26,6 @@ impl Releases for OnGitHub {
         )
     }
 
-    fn can_install(&self) -> bool {
-        true
-    }
-
     fn install(&self, version: Version) -> Result<(), NotInstalled> {
         replace(&this_app().ok_or(NotInstalled::NotAllowed)?, version)
     }

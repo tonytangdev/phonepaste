@@ -15,13 +15,13 @@ use common::{Call, FakeDesktop};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
-use phonepaste::{Next, NotInstalled, RELEASES, Releases, Updates, Version};
+use aws_lc_rs::signature::{ED25519, UnparsedPublicKey};
+use phonepaste::{Next, NotInstalled, RELEASES, Releases, Updates, Version, signed_text};
 
 const HOUR: Duration = Duration::from_hours(1);
 
 struct StandInReleases {
     newest: Option<String>,
-    can_install: bool,
     refuses: Option<NotInstalled>,
     installed: Mutex<Vec<Version>>,
 }
@@ -36,9 +36,6 @@ impl Releases for StandInReleases {
     fn newest(&self) -> Option<String> {
         self.newest.clone()
     }
-    fn can_install(&self) -> bool {
-        self.can_install
-    }
     fn install(&self, version: Version) -> Result<(), NotInstalled> {
         self.record(version);
         self.refuses.map_or(Ok(()), Err)
@@ -48,7 +45,6 @@ impl Releases for StandInReleases {
 fn newest_is(version: &str) -> StandInReleases {
     StandInReleases {
         newest: Some(format!("{RELEASES}/tag/v{version}")),
-        can_install: true,
         refuses: None,
         installed: Mutex::default(),
     }
@@ -186,27 +182,22 @@ fn an_update_that_failed_is_explained_and_can_be_tried_again() {
 }
 
 #[test]
-fn an_app_that_cannot_replace_itself_opens_the_download_page_instead() {
-    let updates = running("0.9.0", &StandInMemory::default());
-    let desktop = FakeDesktop::default();
-    let releases = StandInReleases {
-        can_install: false,
-        ..newest_is("0.10.0")
+fn only_the_installer_and_version_that_we_signed_are_genuine() {
+    // Made by scripts/release/sign-windows.sh, with the key of the releases.
+    let signature = include_bytes!("common/installer.sig");
+    let key = include_bytes!("../packaging/windows/update-key.der");
+    let is_genuine = |text, installer: &[u8]| {
+        UnparsedPublicKey::new(&ED25519, key)
+            .verify(signed_text(version(text), installer).as_bytes(), signature)
+            .is_ok()
     };
 
-    let offered = updates.look_if_due(SystemTime::now(), &releases);
-    let next = updates.choose(&releases, &desktop);
-
+    assert!(is_genuine("0.0.1", b"an installer"));
+    assert!(!is_genuine("0.0.1", b"another installer"));
     assert!(
-        matches!(&offered, Next::Offer(said) if said.contains("download") && !said.contains("restarts")),
-        "{offered:?}"
+        !is_genuine("0.0.2", b"an installer"),
+        "an older one passes for newer"
     );
-    assert_eq!(next, Next::Nothing);
-    assert_eq!(
-        desktop.actions(),
-        [Call::Opened(format!("{RELEASES}/latest"))]
-    );
-    assert!(!updates.about().is_busy, "it can be chosen again");
 }
 
 #[test]

@@ -26,7 +26,7 @@ pub use outgoing::{Courier, Parcel, Receipt, Route, Undelivered, send_clipboard_
 pub use pairing::{Me, Pairing, Person};
 pub use receiving::serve;
 pub use receiving_paired::serve_devices;
-pub use releases::{NotInstalled, RELEASES, Releases, Version};
+pub use releases::{NotInstalled, RELEASES, Releases, Version, signed_text};
 pub use shortcut::{Presses, Shortcut};
 pub use starting::Ready;
 pub use tailnet::TAILSCALE_HEADER;

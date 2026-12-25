@@ -6,3 +6,6 @@
 *.png binary
 *.wav binary
 *.ico binary
+# One changed byte and nothing is genuine any more.
+*.der binary
+*.sig binary

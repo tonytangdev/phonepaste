@@ -70,6 +70,18 @@ begin
       ShellExec('open', 'https://go.microsoft.com/fwlink/p/?LinkId=2124703', '', '', SW_SHOWNORMAL, ewNoWait, Error);
 end;
 
+// The app that updates itself quits for it, so it is opened again also when it
+// could not be replaced: src/adapters/releases_on_windows.rs.
+procedure DeinitializeSetup;
+var
+  App: String;
+  Code: Integer;
+begin
+  App := GetEnv('PHONEPASTE_REOPEN');
+  if App <> '' then
+    Exec(App, GetEnv('PHONEPASTE_ARGUMENTS'), '', SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;

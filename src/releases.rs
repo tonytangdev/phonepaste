@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use sha2::{Digest, Sha256};
+
 /// Where the releases are. `/latest` leads to the page of the newest one.
 pub const RELEASES: &str = "https://github.com/tonytangdev/phonepaste/releases";
 
@@ -28,10 +30,8 @@ impl fmt::Display for Version {
 pub trait Releases: Send + Sync {
     /// The address of the newest one's page; none when nobody answered.
     fn newest(&self) -> Option<String>;
-    /// Whether it can be installed from here; otherwise the person downloads it.
-    fn can_install(&self) -> bool;
-    /// Puts `version` in the place of the one that runs, which keeps running.
-    /// Unless it succeeds, nothing has changed.
+    /// Gets `version` ready to be what runs after a restart; until then this one
+    /// keeps running. Unless it succeeds, nothing has changed.
     fn install(&self, version: Version) -> Result<(), NotInstalled>;
 }
 
@@ -42,6 +42,18 @@ pub enum NotInstalled {
     NotGenuine,
     /// This computer does not let the app be replaced where it is.
     NotAllowed,
+}
+
+/// What our key signs for the Windows installer. With the version in it, because
+/// an older one is signed just as well, with whatever was wrong with it.
+#[must_use]
+pub fn signed_text(version: Version, installer: &[u8]) -> String {
+    let hash = Sha256::digest(installer)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<Vec<_>>()
+        .concat();
+    format!("phonepaste windows {version} {hash}")
 }
 
 pub(crate) fn newest(releases: &dyn Releases) -> Option<Version> {

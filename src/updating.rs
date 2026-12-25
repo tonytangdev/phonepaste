@@ -15,7 +15,7 @@ pub enum Next {
     Nothing,
     /// Say this, and take a yes as [`Updates::choose`].
     Offer(String),
-    /// The new version is in place: quit and start it.
+    /// The new version is ready: quit and start it.
     Restart,
 }
 
@@ -113,7 +113,7 @@ impl Updates {
             self.found(newest);
             return Next::Nothing;
         }
-        self.offer(newest, releases)
+        self.offer(newest)
     }
 
     /// The person chose the action in the menu, or took an offer. Waits for the
@@ -131,11 +131,6 @@ impl Updates {
         (self.changed)();
         match task {
             Busy::Looking => self.look(releases, desktop),
-            Busy::Installing(_) if !releases.can_install() => {
-                self.change(|state| state.busy = None);
-                open_downloads(desktop);
-                Next::Nothing
-            }
             Busy::Installing(version) => self.install(version, releases, desktop),
         }
     }
@@ -175,7 +170,7 @@ impl Updates {
                 );
                 Next::Nothing
             }
-            Some(newest) if newest > self.running => self.offer(newest, releases),
+            Some(newest) if newest > self.running => self.offer(newest),
             Some(newest) => {
                 self.found(newest);
                 say(
@@ -215,16 +210,11 @@ impl Updates {
         Next::Nothing
     }
 
-    fn offer(&self, newer: Version, releases: &dyn Releases) -> Next {
+    fn offer(&self, newer: Version) -> Next {
         self.found(newer);
         self.keep(|state| state.offered = Some(newer));
-        let what_a_click_does = if releases.can_install() {
-            "update: PhonePaste restarts and stays paired."
-        } else {
-            "download it."
-        };
         Next::Offer(format!(
-            "Version {newer} is out. Click to {what_a_click_does}"
+            "Version {newer} is out. Click to update: PhonePaste restarts and stays paired."
         ))
     }
 

@@ -111,6 +111,8 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
             Event::UserEvent(News::Restart) => {
                 if let Err(reason) = releases::start_once_this_has_quit() {
                     eprintln!("phonepaste: could not start the new version: {reason}");
+                    // Quitting now would leave the person without any.
+                    return;
                 }
                 *control_flow = ControlFlow::Exit;
                 return;

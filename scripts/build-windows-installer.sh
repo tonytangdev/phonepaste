@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds target/PhonePaste-Setup.exe, the Windows installer. It is not signed.
+# Builds target/PhonePaste-Setup.exe, the Windows installer. Windows does not
+# know who made it; scripts/release/sign-windows.sh signs it for our own updates.
 #
 #     build-windows-installer.sh 1.2.3    # on Windows, in Git's shell, with Inno Setup 6
 set -eu

@@ -101,12 +101,12 @@ Tests go through the agreed seams, with real sockets on localhost:
   `SendToComputerTest.kt`, `PairingTest.kt`, `SendToComputerTests.swift`,
   `SendAwayTests.swift`, `CollectingTests.swift`,
   `PairingTests.swift`).
-- **Updating**: what the Mac app offers and does about a newer version, with a
+- **Updating**: what the desktop agent offers and does about a newer version, with a
   stand-in for the releases (`tests/updating.rs`), which needs no socket.
 - **Several computers**: which ones a phone knows, which one it sends to and what they
   sent (`SeveralComputersTest.kt`, `SeveralComputersTests.swift`), which need no socket.
-- **Installing on Windows**: CI installs the app on a machine of its own, starts it and
-  removes it (`scripts/check-windows-app.ps1`), and keeps a picture of the window.
+- **Installing on Windows**: CI installs the app on a machine of its own, starts it,
+  updates it and removes it (`scripts/check-windows-app.ps1`), and keeps a picture of the window.
 - **Starting**: the desktop agent's command line and the address scripts reach
   (`tests/starting.rs`), which need no socket.
 
