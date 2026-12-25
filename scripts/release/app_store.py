@@ -44,11 +44,15 @@ def processed_build(app, version, number):
 
 
 def version_to_submit(app, version):
-    """The store's page for this version, or None when it was submitted before."""
+    """The store's page for this version, and whether it can still change. No page when it was submitted before."""
     versions = f"/v1/apps/{app}/appStoreVersions"
     same = ask("GET", versions, {"filter[platform]": "IOS", "filter[versionString]": version})
-    if same and same[0]["attributes"]["appVersionState"] in SUBMITTED + RELEASED:
-        return None
+    state = same[0]["attributes"]["appVersionState"] if same else None
+    if state in SUBMITTED + RELEASED:
+        return None, False
+    # A run that stopped just before the end left it complete, and locked.
+    if state == "READY_FOR_REVIEW":
+        return same[0]["id"], False
     attributes = {"versionString": version, "releaseType": "AFTER_APPROVAL"}
     open_ones = ask("GET", versions, {"filter[platform]": "IOS", "filter[appVersionState]": OPEN})
     if open_ones:
@@ -58,13 +62,13 @@ def version_to_submit(app, version):
             f"/v1/appStoreVersions/{page}",
             body={"type": "appStoreVersions", "id": page, "attributes": attributes},
         )
-        return page
+        return page, True
     created = {
         "type": "appStoreVersions",
         "attributes": {"platform": "IOS", **attributes},
         "relationships": {"app": link("apps", app)},
     }
-    return ask("POST", "/v1/appStoreVersions", body=created)["id"]
+    return ask("POST", "/v1/appStoreVersions", body=created)["id"], True
 
 
 def write_whats_new(page, text):
@@ -116,12 +120,13 @@ def main():
         return
 
     build = processed_build(app, version, number)
-    page = version_to_submit(app, version)
+    page, can_change = version_to_submit(app, version)
     if page is None:
         print(f"{version} was already submitted.")
         return
-    ask("PATCH", f"/v1/appStoreVersions/{page}/relationships/build", body=link("builds", build)["data"])
-    write_whats_new(page, Path(rest[0]).read_text().strip())
+    if can_change:
+        ask("PATCH", f"/v1/appStoreVersions/{page}/relationships/build", body=link("builds", build)["data"])
+        write_whats_new(page, Path(rest[0]).read_text().strip())
     send_to_review(app, page)
     print(f"{version} ({number}) is waiting for Apple's review, and comes out once it passes.")
 
