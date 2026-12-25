@@ -11,14 +11,18 @@ class Reply(val status: Int, val body: String, val tailscale: String? = null) {
 
 private const val LONGEST_REPLY_BYTES = 8192
 
-/** Posts [content] on a connection meant for this one request, saying that this phone is at [tailscale]. */
+/**
+ * Posts [content] on a connection meant for this one request, saying that this
+ * phone is at [tailscale] and whether it [isListening].
+ */
 @Throws(IOException::class)
-fun Socket.post(path: String, content: String, tailscale: String? = null): Reply {
+fun Socket.post(path: String, content: String, tailscale: String? = null, isListening: Boolean? = null): Reply {
     val body = content.toByteArray(Charsets.UTF_8)
     val head = "POST $path HTTP/1.1\r\n" +
         "Host: phonepaste\r\n" +
         "Content-Type: text/plain; charset=utf-8\r\n" +
         tailscaleLine(tailscale) +
+        listeningLine(isListening) +
         "Content-Length: ${body.size}\r\n" +
         "Connection: close\r\n\r\n"
     getOutputStream().run {
@@ -36,6 +40,9 @@ fun Socket.post(path: String, content: String, tailscale: String? = null): Reply
 
 /** The header that tells [address], or nothing when there is none. */
 fun tailscaleLine(address: String?): String = address?.let { "$TAILSCALE_HEADER: $it\r\n" }.orEmpty()
+
+private fun listeningLine(isListening: Boolean?): String =
+    isListening?.let { "$LISTENING_HEADER: ${if (it) "on" else "off"}\r\n" }.orEmpty()
 
 private fun Socket.readAtMost(limit: Int): String {
     val bytes = ByteArray(limit)

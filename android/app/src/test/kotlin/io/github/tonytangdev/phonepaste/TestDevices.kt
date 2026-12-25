@@ -60,6 +60,7 @@ class StandInComputer(
         val contentType: String?,
         val body: String,
         val tailscale: String?,
+        val listening: String?,
     )
 
     val heard = mutableListOf<Heard>()
@@ -74,7 +75,8 @@ class StandInComputer(
             val path = exchange.requestURI.path
             val caller = Fingerprint.of((exchange as HttpsExchange).sslSession.peerCertificates.first())
             val told = exchange.requestHeaders.getFirst(TAILSCALE_HEADER)
-            heard += Heard(caller, path, exchange.requestHeaders.getFirst("Content-Type"), body, told)
+            val listening = exchange.requestHeaders.getFirst(LISTENING_HEADER)
+            heard += Heard(caller, path, exchange.requestHeaders.getFirst("Content-Type"), body, told, listening)
             tailscale?.let { exchange.responseHeaders.add(TAILSCALE_HEADER, it) }
             val (status, reply) = answer(path, body)
             val bytes = reply.toByteArray()

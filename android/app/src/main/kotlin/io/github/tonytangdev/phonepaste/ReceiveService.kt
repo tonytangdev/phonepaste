@@ -1,5 +1,6 @@
 package io.github.tonytangdev.phonepaste
 
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -15,7 +16,12 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PersistableBundle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import java.io.IOException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
@@ -35,7 +41,10 @@ class ReceiveService :
     Phone {
     private val mainThread = Handler(Looper.getMainLooper())
     private val arrivalIds = AtomicInteger(FIRST_ARRIVAL_ID)
-    private var listening: SSLServerSocket? = null
+
+    @Volatile private var listening: SSLServerSocket? = null
+
+    @Volatile private var hasEnded = false
     private var presence: AutoCloseable? = null
 
     override fun onCreate() {
@@ -72,6 +81,8 @@ class ReceiveService :
             try {
                 val socket = Settings(this).encryption.listen(DEVICE_PORT)
                 listening = socket
+                // Turned off before there was anything to close.
+                if (hasEnded) socket.close()
                 Receiver(this, DiscoveryService(this)) { Settings(this).computer }.serve(socket)
             } catch (_: IOException) {
                 // The port is taken; nothing can arrive, so stop pretending to listen.
@@ -82,6 +93,11 @@ class ReceiveService :
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val settings = Settings(this)
+        if (!settings.isListening) {
+            // Only this start: turning it on again meanwhile has sent another.
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         // Only a paired phone has a computer that looks for it.
         if (presence == null && settings.computer != null) {
             val discovery = DiscoveryService(this)
@@ -91,6 +107,7 @@ class ReceiveService :
     }
 
     override fun onDestroy() {
+        hasEnded = true
         presence?.close()
         listening?.close()
         super.onDestroy()
@@ -165,9 +182,50 @@ class ReceiveService :
         private const val COPIED_NOTICE_MILLIS = 4000L
         private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
-        /** Safe to call when already listening. */
+        /** Safe to call when already listening. Does nothing while the person has turned listening off. */
         fun start(context: Context) {
+            if (!Settings(context).isListening) return
             context.startForegroundService(Intent(context, ReceiveService::class.java))
         }
+
+        /**
+         * Has the service see for itself that listening is off. Stopping it from
+         * here crashes the app when Android has not finished starting it.
+         */
+        fun stop(context: Context) {
+            context.startService(Intent(context, ReceiveService::class.java))
+        }
+    }
+}
+
+/** Whether the phone listens, as the person sees and changes it in [activity]. */
+class ListeningSwitch(private val activity: Activity) : DefaultLifecycleObserver {
+    // Only once the activity exists can the settings be read.
+    private var changedTo by mutableStateOf<Boolean?>(null)
+    val isOn: Boolean
+        get() = changedTo ?: Settings(activity).isListening
+
+    fun turn(on: Boolean) {
+        Settings(activity).isListening = on
+        changedTo = on
+        if (on) start() else ReceiveService.stop(activity)
+        tellComputer()
+    }
+
+    /** Receiving from the computer shows notifications, and needs the listener running. */
+    fun start() {
+        if (!isOn) return
+        activity.askToShowNotifications()
+        ReceiveService.start(activity)
+    }
+
+    /** The computer may have been out of reach when this last changed. */
+    override fun onStart(owner: LifecycleOwner) = tellComputer()
+
+    private fun tellComputer() {
+        val context = activity.applicationContext
+        val settings = Settings(context)
+        val computer = settings.computer ?: return
+        thread { tellWhetherListening(computer, settings.encryption, DiscoveryService(context)) }
     }
 }

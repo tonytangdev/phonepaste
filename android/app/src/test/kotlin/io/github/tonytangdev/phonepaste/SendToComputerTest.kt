@@ -19,6 +19,7 @@ class SendToComputerTest {
         private val found: InetSocketAddress? = null,
         tailscale: InetSocketAddress? = null,
         override val isOnLocalNetwork: Boolean = true,
+        override var isListening: Boolean = true,
     ) : Neighbourhood,
         Tailnet by StandInTailnet(tailscale, listOf("192.168.1.20", "100.64.0.20")) {
         var searches = 0
@@ -153,6 +154,34 @@ class SendToComputerTest {
 
         assertEquals("100.64.0.20", computer.heard.single().tailscale)
         assertEquals(InetSocketAddress("100.64.0.10", DEVICE_PORT), neighbourhood.computersAddress)
+    }
+
+    @Test
+    fun `the computer is told whether the phone listens without being sent anything`() {
+        val computer = computerThatReplies(200, "")
+        val neighbourhood = StandInNeighbourhood(found = computer.address)
+
+        for (isListening in listOf(false, true)) {
+            neighbourhood.isListening = isListening
+            tellWhetherListening(macbook, TestDevices.phone, neighbourhood)
+        }
+
+        assertEquals(
+            listOf("/listening" to "off", "/listening" to "on"),
+            computer.heard.map {
+                it.path to it.listening
+            },
+        )
+        assertTrue(computer.heard.all { it.body.isEmpty() })
+    }
+
+    @Test
+    fun `a computer that was out of reach hears with the next send that the phone does not listen`() {
+        val computer = computerThatReplies(200, "copied")
+
+        send("482913", StandInNeighbourhood(found = computer.address, isListening = false))
+
+        assertEquals("off", computer.heard.single().listening)
     }
 
     @Test

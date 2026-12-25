@@ -24,6 +24,8 @@ class DiscoveryService(context: Context) : Neighbourhood {
     override var lastAddress: InetSocketAddress? by settings::lastAddress
     override var computersAddress: InetSocketAddress? by settings::tailscaleAddress
 
+    override val isListening: Boolean by settings::isListening
+
     override val isOnLocalNetwork: Boolean
         get() = networks().any { (_, network) ->
             // A VPN also says what it runs over.

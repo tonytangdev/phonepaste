@@ -38,10 +38,20 @@ class PairingTest {
         }.also { started += it }
     }
 
-    private fun pairingWith(computer: StandInComputer) =
-        Pairing(TestDevices.phone, computer.address, Me("my-phone", "abc123", "100.64.0.20"), random = {
+    private fun pairingWith(computer: StandInComputer) = Pairing(
+        TestDevices.phone,
+        computer.address,
+        Me(
+            "my-phone",
+            "abc123",
+            "100.64.0.20",
+            isListening = false,
+        ),
+        random = {
             ours
-        }, pause = {})
+        },
+        pause = {},
+    )
 
     @After
     fun stopComputers() = started.forEach { it.close() }
@@ -59,6 +69,7 @@ class PairingTest {
         val away = InetSocketAddress("100.64.0.10", DEVICE_PORT)
         assertEquals(PairingStep.Paired(paired, computer.address, away), outcome)
         assertEquals("100.64.0.20", computer.heard.last().tailscale)
+        assertEquals("off", computer.heard.last().listening)
         assertEquals("my-phone\nabc123\n", computer.heard.first().body)
     }
 

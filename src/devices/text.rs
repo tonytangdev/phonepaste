@@ -9,17 +9,26 @@ use crate::tailnet::told_address;
 const WIFI_OFF: &str = "wifi off";
 const TAILSCALE: &str = "tailscale ";
 const COLLECTS: &str = "collects ";
+const LISTENING_OFF: &str = "listening-off ";
 const NUMBER: &str = "number ";
 
 /// One device a line: fingerprint, whether the hotkey sends to it, identifier,
 /// name. The name comes last because it may hold spaces. A Tailscale address,
-/// collecting and the number have lines of their own, after the device, which older versions
+/// collecting, listening turned off and the number have lines of their own, after the device, which older versions
 /// skip.
 impl Known {
     pub(super) fn place(&mut self, device: &Fingerprint, address: Ipv4Addr) {
         for known in &mut self.devices {
             if known.fingerprint == *device {
                 known.tailscale = Some(address);
+            }
+        }
+    }
+
+    pub(super) fn set_listening_off(&mut self, device: &Fingerprint, off: bool) {
+        for known in &mut self.devices {
+            if known.fingerprint == *device {
+                known.listening_off = off;
             }
         }
     }
@@ -43,6 +52,13 @@ impl Known {
                 for known in &mut known.devices {
                     known.collects |= known.fingerprint == device;
                 }
+                continue;
+            }
+            if let Some(device) = line
+                .strip_prefix(LISTENING_OFF)
+                .and_then(Fingerprint::from_hex)
+            {
+                known.set_listening_off(&device, true);
                 continue;
             }
             if let Some((device, number)) = line
@@ -75,6 +91,7 @@ impl Known {
                 identifier: (identifier != "-").then(|| identifier.to_owned()),
                 tailscale: None,
                 collects: false,
+                listening_off: false,
                 number: None,
             });
         }
@@ -106,11 +123,16 @@ impl Known {
                 } else {
                     String::new()
                 };
+                let listening_off = if device.listening_off {
+                    format!("{LISTENING_OFF}{}\n", device.fingerprint)
+                } else {
+                    String::new()
+                };
                 let number = device.number.map_or_else(String::new, |number| {
                     format!("{NUMBER}{} {number}\n", device.fingerprint)
                 });
                 format!(
-                    "{} {hotkey} {identifier} {}\n{tailscale}{collects}{number}",
+                    "{} {hotkey} {identifier} {}\n{tailscale}{collects}{listening_off}{number}",
                     device.fingerprint, device.name
                 )
             })

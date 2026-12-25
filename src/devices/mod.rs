@@ -9,6 +9,9 @@ use crate::shortcut::NUMBERS;
 use crate::tailnet::told_address;
 use crate::{Failure, Fingerprint, log_problem};
 
+/// A device says in this header whether it listens: see `protocol/pairing.md`.
+pub const LISTENING_HEADER: &str = "phonepaste-listening";
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PairedDevice {
     pub fingerprint: Fingerprint,
@@ -21,6 +24,8 @@ pub struct PairedDevice {
     /// Whether it comes to ask for what was sent to it, as an iPhone does,
     /// which cannot listen.
     pub collects: bool,
+    /// Whether its person has turned listening off there, so that nothing can arrive.
+    pub listening_off: bool,
     /// The key that always sends to it. Given when it is remembered.
     pub number: Option<u8>,
 }
@@ -143,6 +148,23 @@ impl Devices {
         // It comes with every send, which should not write the file every time.
         if is_news {
             self.change(|known| known.place(device, address));
+        }
+    }
+
+    /// Keeps whether `device` says it listens, `on` or `off`. One that says
+    /// neither, as older versions do, changes nothing.
+    pub(crate) fn hear_listening(&self, device: &Fingerprint, told: Option<&str>) {
+        let off = match told.map(str::trim) {
+            Some("on") => false,
+            Some("off") => true,
+            _ => return,
+        };
+        let is_news = self
+            .all()
+            .iter()
+            .any(|d| d.fingerprint == *device && d.listening_off != off);
+        if is_news {
+            self.change(|known| known.set_listening_off(device, off));
         }
     }
 

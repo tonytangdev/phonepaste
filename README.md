@@ -161,6 +161,12 @@ The app also listens for the computer (port 7778), which is why it keeps a
 permanent "Listening for your computer" notification. It accepts sends only
 from the computer it is paired with.
 
+If you only send from the phone, turn off **Listen for your computer** in the app: the
+notification goes away and nothing can arrive. The phone tells the computer, whose menu
+then says **(not listening)** and whose keys tell you so instead of sending. If the
+computer was out of reach at that moment, it hears it the next time you open the app or
+send something.
+
 A newer release installs over the older one and stays paired. Up to 0.2.0 the app
 was called Pasteport, and to Android that is another app: install PhonePaste, pair it,
 then uninstall Pasteport. A build you made yourself is signed with another key, so

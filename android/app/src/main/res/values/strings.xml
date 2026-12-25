@@ -46,6 +46,8 @@
     <string name="your_computer">Your computer</string>
     <string name="send_clipboard">Send the clipboard</string>
     <string name="paired_usage">Or share a link or text from any app and pick PhonePaste. What your computer sends back arrives here too.</string>
+    <string name="paired_usage_not_listening">Or share a link or text from any app and pick PhonePaste. Your computer cannot send here while this phone is not listening.</string>
+    <string name="listen">Listen for your computer</string>
     <string name="paired_test">Send a test</string>
     <string name="paired_replace">Change computer</string>
     <string name="pair_again">Pair again</string>

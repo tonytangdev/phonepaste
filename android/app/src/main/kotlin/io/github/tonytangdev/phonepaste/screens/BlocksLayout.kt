@@ -110,6 +110,6 @@ private fun Density.middleOf(place: ParcelPlace, blocks: Blocks, room: Room, gap
 private val CodeMargin = 24.dp
 
 /** How far down the device the button is, which is what the paper comes out of. */
-private const val AT_THE_BUTTON = 0.37f
+private const val AT_THE_BUTTON = 0.29f
 private val InTheSocket = 8.dp
 private val InTheComputer = 64.dp

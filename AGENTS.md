@@ -94,7 +94,8 @@ lock paired devices out or let a stranger in, so it is the owner's decision.
 Tests go through the agreed seams, with real sockets on localhost:
 
 - **Incoming**: the HTTP API with a fake behind the port (`tests/send.rs`,
-  `tests/pairing.rs`, `tests/away.rs`, `tests/collecting.rs`, `ReceivingTest.kt`). The listener stand-in there lets a test choose which
+  `tests/pairing.rs`, `tests/away.rs`, `tests/collecting.rs`, `tests/listening.rs`,
+  `ReceivingTest.kt`). The listener stand-in there lets a test choose which
   address a send comes from.
 - **Outgoing**: a send against a stand-in device (`tests/outgoing.rs`,
   `SendToComputerTest.kt`, `PairingTest.kt`, `SendToComputerTests.swift`,

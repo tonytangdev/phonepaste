@@ -17,6 +17,9 @@ interface Tailnet {
 /** Paired devices tell each other their address in this header: see `protocol/pairing.md`. */
 const val TAILSCALE_HEADER = "PhonePaste-Tailscale"
 
+/** The phone tells the computer in this one whether it listens. */
+const val LISTENING_HEADER = "PhonePaste-Listening"
+
 private const val FIRST = 100
 private const val SECOND = 64
 private const val SECOND_MASK = 0b1100_0000

@@ -38,7 +38,8 @@ Full description:
 > Works on your Wi-Fi. With Tailscale on both devices, it works from anywhere.
 >
 > To receive from your computer, PhonePaste keeps listening in the background, and shows
-> a permanent notification while it does. PhonePaste is open source.
+> a permanent notification while it does. If you only send, turn that off in the app.
+> PhonePaste is open source.
 
 ## App content
 
@@ -51,6 +52,7 @@ Full description:
     the link or text they send from it arrives while the app is closed.
   - If it is deferred or interrupted: the computer cannot reach the phone, and what was
     just sent does not arrive.
+  - The person can turn it off in the app, with **Listen for your computer**.
   - Video: pair the phone, leave the app, show the "Listening for your computer"
     notification, then send a link and a text from the computer and show them arrive.
     Use made-up text, and a device name that gives nobody away.

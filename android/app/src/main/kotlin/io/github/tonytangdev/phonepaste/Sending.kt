@@ -12,6 +12,9 @@ interface Neighbourhood : Tailnet {
     /** Where the computer was last on the Wi-Fi, which is quicker to try than to search. */
     var lastAddress: InetSocketAddress?
 
+    /** Whether the person lets this phone listen for the computer at the moment. */
+    val isListening: Boolean
+
     /** Searches the Wi-Fi for [patienceMillis] at most; null when nothing answers to [identifier]. */
     fun find(identifier: String, patienceMillis: Int): InetSocketAddress?
 }
@@ -33,42 +36,36 @@ fun sendToComputer(
     if (computer == null) return Delivery.Failed(Problem.NOT_PAIRED)
     if (content.isBlank()) return Delivery.Failed(Problem.NOTHING_TO_SEND)
 
-    val parcel = Parcel(computer, content, encryption, neighbourhood.ownAddress)
-    var problem = Problem.OUT_OF_REACH
-    for (route in routesTo(computer, neighbourhood)) {
-        when (val attempt = parcel.deliver(route)) {
-            is Sent -> {
-                if (route.kind != Route.Kind.TAILSCALE) neighbourhood.lastAddress = route.address
-                neighbourhood.hear(attempt.tailscale)
-                return attempt.delivery
-            }
-
-            // Someone else at the last address only means that addresses have moved on.
-            SomeoneElse -> if (route.kind != Route.Kind.LAST_ADDRESS) problem = Problem.SOMEONE_ELSE
-
-            OutOfReach -> Unit
-        }
+    val parcel = Parcel(computer, "/send", content, encryption, neighbourhood)
+    return when (val attempt = parcel.deliverByAnyRoute()) {
+        is Sent -> deliveryFor(attempt.reply)
+        SomeoneElse -> Delivery.Failed(Problem.SOMEONE_ELSE)
+        OutOfReach -> Delivery.Failed(Problem.OUT_OF_REACH)
     }
-    return Delivery.Failed(problem)
+}
+
+private val telling = Any()
+
+/**
+ * Tells [computer] whether this phone listens, so that it sends nothing for nothing.
+ * One that cannot be told now hears it with the next send. Blocks as [sendToComputer] does.
+ */
+fun tellWhetherListening(computer: PairedComputer, encryption: Encryption, neighbourhood: Neighbourhood) {
+    // One at a time, each saying what is so by then: the last choice has to arrive last.
+    synchronized(telling) {
+        Parcel(computer, "/listening", "", encryption, neighbourhood).deliverByAnyRoute()
+    }
+}
+
+private fun deliveryFor(reply: Reply?): Delivery = when (reply?.status) {
+    null -> Delivery.Failed(Problem.CUT_OFF)
+    HttpURLConnection.HTTP_OK -> if (reply.line(0) == "opened") Delivery.Opened else Delivery.Copied
+    HttpURLConnection.HTTP_FORBIDDEN -> Delivery.Failed(Problem.FORGOTTEN)
+    else -> Delivery.Failed(Problem.UNUSABLE)
 }
 
 private class Route(val kind: Kind, val address: InetSocketAddress, val patienceMillis: Int = PATIENCE_MILLIS) {
     enum class Kind { LAST_ADDRESS, FOUND, TAILSCALE }
-}
-
-/** Each is looked for only when the one before did not work, since searching takes time. */
-private fun routesTo(computer: PairedComputer, neighbourhood: Neighbourhood) = sequence {
-    val tailscale = neighbourhood.computersAddress
-    val hasTailscale = tailscale != null
-    if (!hasTailscale || neighbourhood.isOnLocalNetwork) {
-        neighbourhood.lastAddress?.let {
-            val patience = if (hasTailscale) LAST_ADDRESS_BEFORE_TAILSCALE_MILLIS else PATIENCE_MILLIS
-            yield(Route(Route.Kind.LAST_ADDRESS, it, patience))
-        }
-        val patience = if (hasTailscale) SEARCH_BEFORE_TAILSCALE_MILLIS else PATIENCE_MILLIS
-        neighbourhood.find(computer.identifier, patience)?.let { yield(Route(Route.Kind.FOUND, it)) }
-    }
-    tailscale?.let { yield(Route(Route.Kind.TAILSCALE, it)) }
 }
 
 /** The first two mean that nothing has left the phone, so it may be tried elsewhere. */
@@ -78,16 +75,54 @@ private data object OutOfReach : Attempt
 
 private data object SomeoneElse : Attempt
 
-/** The content may have arrived, so it is never sent again: a link would open twice. */
-private class Sent(val delivery: Delivery, val tailscale: String? = null) : Attempt
+/**
+ * The content may have arrived, so it is never sent again: a link would open
+ * twice. Without a [reply] the connection broke.
+ */
+private class Sent(val reply: Reply?) : Attempt
 
 private class Parcel(
     private val computer: PairedComputer,
+    private val path: String,
     private val content: String,
     private val encryption: Encryption,
-    private val ownAddress: String?,
+    private val neighbourhood: Neighbourhood,
 ) {
-    fun deliver(route: Route): Attempt {
+    fun deliverByAnyRoute(): Attempt {
+        var problem: Attempt = OutOfReach
+        for (route in routes()) {
+            when (val attempt = deliver(route)) {
+                is Sent -> {
+                    if (route.kind != Route.Kind.TAILSCALE) neighbourhood.lastAddress = route.address
+                    neighbourhood.hear(attempt.reply?.tailscale)
+                    return attempt
+                }
+
+                // Someone else at the last address only means that addresses have moved on.
+                SomeoneElse -> if (route.kind != Route.Kind.LAST_ADDRESS) problem = SomeoneElse
+
+                OutOfReach -> Unit
+            }
+        }
+        return problem
+    }
+
+    /** Each is looked for only when the one before did not work, since searching takes time. */
+    private fun routes() = sequence {
+        val tailscale = neighbourhood.computersAddress
+        val hasTailscale = tailscale != null
+        if (!hasTailscale || neighbourhood.isOnLocalNetwork) {
+            neighbourhood.lastAddress?.let {
+                val patience = if (hasTailscale) LAST_ADDRESS_BEFORE_TAILSCALE_MILLIS else PATIENCE_MILLIS
+                yield(Route(Route.Kind.LAST_ADDRESS, it, patience))
+            }
+            val patience = if (hasTailscale) SEARCH_BEFORE_TAILSCALE_MILLIS else PATIENCE_MILLIS
+            neighbourhood.find(computer.identifier, patience)?.let { yield(Route(Route.Kind.FOUND, it)) }
+        }
+        tailscale?.let { yield(Route(Route.Kind.TAILSCALE, it)) }
+    }
+
+    private fun deliver(route: Route): Attempt {
         val connection = try {
             encryption.connect(route.address, route.patienceMillis)
         } catch (_: IOException) {
@@ -96,17 +131,10 @@ private class Parcel(
         return connection.use {
             if (it.peer != computer.fingerprint) return SomeoneElse
             try {
-                val reply = it.post("/send", content, ownAddress)
-                Sent(deliveryFor(reply), reply.tailscale)
+                Sent(it.post(path, content, neighbourhood.ownAddress, neighbourhood.isListening))
             } catch (_: IOException) {
-                Sent(Delivery.Failed(Problem.CUT_OFF))
+                Sent(reply = null)
             }
         }
-    }
-
-    private fun deliveryFor(reply: Reply): Delivery = when (reply.status) {
-        HttpURLConnection.HTTP_OK -> if (reply.line(0) == "opened") Delivery.Opened else Delivery.Copied
-        HttpURLConnection.HTTP_FORBIDDEN -> Delivery.Failed(Problem.FORGOTTEN)
-        else -> Delivery.Failed(Problem.UNUSABLE)
     }
 }

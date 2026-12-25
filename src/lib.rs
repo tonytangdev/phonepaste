@@ -18,7 +18,7 @@ mod updating;
 mod wifi;
 
 pub use adding::Adding;
-pub use devices::{Devices, Memory, PairedDevice};
+pub use devices::{Devices, LISTENING_HEADER, Memory, PairedDevice};
 pub use identity::Fingerprint;
 pub use options::Options;
 pub use outbox::Outbox;

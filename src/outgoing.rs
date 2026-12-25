@@ -69,6 +69,15 @@ pub fn send_clipboard_to(
     devices: &Devices,
     device: &PairedDevice,
 ) {
+    if device.listening_off {
+        // Opening it there is also what tells this computer, had it missed the news.
+        let message = format!(
+            "Nothing was sent: {} is not listening. Open PhonePaste there and turn it on",
+            device.name
+        );
+        desktop.notify(&message, Sound::Silent);
+        return;
+    }
     let outcome = desktop
         .read_text()
         .map_err(|failure| {

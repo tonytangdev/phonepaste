@@ -33,7 +33,7 @@ sealed interface PairingStep {
 }
 
 /** This phone, as the computer gets to know it. [tailscale] is its address there, if it has one. */
-class Me(val name: String, val identifier: String, val tailscale: String?)
+class Me(val name: String, val identifier: String, val tailscale: String?, val isListening: Boolean)
 
 /**
  * One attempt to pair with the computer at [address], as
@@ -75,7 +75,7 @@ class Pairing(
     /** The person here has confirmed; waits until the one at the computer has too. */
     fun confirm(): PairingStep = attempt {
         repeat(MOST_QUESTIONS) {
-            val reply = ask("/pair/confirm", "", me.tailscale)
+            val reply = ask("/pair/confirm", "", me.tailscale, me.isListening)
             when (reply.status) {
                 HTTP_ACCEPTED -> pause()
                 HTTP_OK -> return@attempt paired(reply)
@@ -95,12 +95,12 @@ class Pairing(
     }
 
     /** Asks the same computer every time, or not at all. */
-    private fun ask(path: String, content: String, tailscale: String? = null): Reply =
+    private fun ask(path: String, content: String, tailscale: String? = null, isListening: Boolean? = null): Reply =
         encryption.connect(address).use { connection ->
             val expected = computer ?: connection.peer
             if (connection.peer != expected) throw IOException("another computer answered")
             computer = expected
-            connection.post(path, content, tailscale)
+            connection.post(path, content, tailscale, isListening)
         }
 
     private fun attempt(step: () -> PairingStep): PairingStep = try {

@@ -11,6 +11,7 @@ use axum::response::{AppendHeaders, IntoResponse};
 use axum::routing::post;
 use axum::serve::{Listener, ListenerExt};
 
+use crate::devices::LISTENING_HEADER;
 use crate::pairing::{Progress, Refusal};
 use crate::receiving::{LARGEST_MESSAGE_BYTES, NOT_ALLOWED, handed_over, receive};
 use crate::tailnet::{TAILSCALE_HEADER, tailscale_address};
@@ -47,6 +48,7 @@ pub async fn serve_devices(
         .route("/pair/reveal", post(reveal))
         .route("/pair/confirm", post(confirm))
         .route("/collect", post(collect))
+        .route("/listening", post(listening))
         .layer(DefaultBodyLimit::max(LARGEST_PAIRING_BYTES))
         .route(
             "/send",
@@ -61,10 +63,12 @@ pub async fn serve_devices(
 }
 
 impl Agent {
-    /// Hears where `device` is when away, which it may say in any request.
-    fn hear_address(&self, device: &Fingerprint, headers: &HeaderMap) {
-        let told = headers.get(TAILSCALE_HEADER).and_then(|v| v.to_str().ok());
-        self.devices.hear_address(device, told);
+    /// Hears where `device` is when away and whether it listens, which it may
+    /// say in any request.
+    fn hear(&self, device: &Fingerprint, headers: &HeaderMap) {
+        let told = |header| headers.get(header).and_then(|v| v.to_str().ok());
+        self.devices.hear_address(device, told(TAILSCALE_HEADER));
+        self.devices.hear_listening(device, told(LISTENING_HEADER));
     }
 
     /// Says in return where this computer is. Only for paired devices.
@@ -83,7 +87,7 @@ async fn send(
     if !agent.devices.is_paired(&sender) {
         return NOT_ALLOWED.into_response();
     }
-    agent.hear_address(&sender, &headers);
+    agent.hear(&sender, &headers);
     let (status, reply) = receive(agent.desktop.as_ref(), &headers, &body);
     if status == StatusCode::OK {
         (status, agent.my_address(), reply).into_response()
@@ -109,6 +113,19 @@ async fn collect(
         |content| handed_over(&content),
     );
     (agent.my_address(), reply).into_response()
+}
+
+/// A device says whether it listens, without sending anything.
+async fn listening(
+    State(agent): State<Agent>,
+    ConnectInfo(device): ConnectInfo<Fingerprint>,
+    headers: HeaderMap,
+) -> impl IntoResponse {
+    if !agent.devices.is_paired(&device) {
+        return NOT_ALLOWED.into_response();
+    }
+    agent.hear(&device, &headers);
+    agent.my_address().into_response()
 }
 
 type PairingReply = (StatusCode, String);
@@ -150,7 +167,7 @@ async fn confirm(
     match agent.pairing.confirm(phone) {
         Ok(Progress::Waiting) => StatusCode::ACCEPTED.into_response(),
         Ok(Progress::Paired) => {
-            agent.hear_address(&phone, &headers);
+            agent.hear(&phone, &headers);
             let identifier = &agent.pairing.me().identifier;
             (agent.my_address(), format!("{identifier}\n")).into_response()
         }

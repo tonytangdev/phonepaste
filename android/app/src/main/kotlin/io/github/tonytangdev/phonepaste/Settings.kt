@@ -30,6 +30,11 @@ class Settings(private val context: Context) {
             putString(NAME, value?.name)
         }
 
+    /** Whether the person lets the phone listen for the computer, which it does until told otherwise. */
+    var isListening: Boolean
+        get() = preferences.getBoolean(LISTENING, true)
+        set(value) = preferences.edit { putBoolean(LISTENING, value) }
+
     /** Where the computer was last on the Wi-Fi. */
     var lastAddress: InetSocketAddress?
         get() = address(LAST_HOST, LAST_PORT)
@@ -61,6 +66,7 @@ class Settings(private val context: Context) {
         android.provider.Settings.Global.getString(context.contentResolver, "device_name") ?: Build.MODEL,
         encryption.fingerprint.hex.take(IDENTIFIER_LENGTH),
         tailnet.ownAddress,
+        isListening,
     )
 
     /** In hardware where the phone has it; the key cannot be copied out. */
@@ -84,6 +90,7 @@ class Settings(private val context: Context) {
         const val FINGERPRINT = "computer_fingerprint"
         const val IDENTIFIER = "computer_identifier"
         const val NAME = "computer_name"
+        const val LISTENING = "listening"
         const val LAST_HOST = "computer_last_host"
         const val LAST_PORT = "computer_last_port"
         const val TAILSCALE_HOST = "computer_tailscale_host"

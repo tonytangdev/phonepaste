@@ -154,12 +154,21 @@ fn append_updates(menu: &Menu, about: &AboutUpdates) -> Result<(), tray_icon::me
 
 fn about(device: &PairedDevice, shortcuts: &[Shortcut]) -> Result<Submenu, tray_icon::menu::Error> {
     let keys: Vec<_> = shortcuts.iter().copied().map(hotkey::name).collect();
-    let note = if device.can_receive() {
-        keys.join("  ")
-    } else {
+    let note = if !device.can_receive() {
         "(only sends so far)".to_owned()
+    } else if device.listening_off {
+        "(not listening)".to_owned()
+    } else {
+        keys.join("  ")
     };
     let entry = Submenu::new(format!("{}  {note}", device.name).trim(), true);
+    if device.listening_off {
+        entry.append(&MenuItem::new(
+            "To send to it, open PhonePaste there and turn listening on",
+            false,
+            None,
+        ))?;
+    }
     if device.can_receive() {
         entry.append(&CheckMenuItem::with_id(
             format!("{HOTKEY_TO}{}", device.fingerprint),

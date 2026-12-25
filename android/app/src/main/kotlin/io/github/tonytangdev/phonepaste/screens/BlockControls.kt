@@ -2,14 +2,19 @@ package io.github.tonytangdev.phonepaste.screens
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -62,6 +67,30 @@ internal fun BlockButton(
 ) {
     val aloud = Modifier.clearAndSetSemantics { contentDescription = spoken }
     Words(label, aloud, Size.BUTTON, color = OnButton, align = TextAlign.Center)
+}
+
+/** Something that stays on or off. The whole line can be tapped. */
+@Composable
+internal fun BlockSwitch(label: String, isOn: Boolean, onSwitch: (Boolean) -> Unit) = Row(
+    Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(8.dp))
+        .toggleable(isOn, role = Role.Switch, onValueChange = onSwitch)
+        .heightIn(min = 48.dp),
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Words(label, Modifier.weight(1f), Size.BUTTON)
+    val scale = LocalRoom.current.scale
+    val track = Modifier.size(52.dp * scale, 32.dp * scale).clip(CircleShape)
+    Box(
+        // Filled or only outlined, so that it does not take telling two blues apart.
+        (if (isOn) track.background(Color.White) else track.border(2.dp * scale, Color.White, CircleShape))
+            .padding(6.dp * scale),
+        contentAlignment = if (isOn) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(Modifier.size(20.dp * scale).background(if (isOn) DeviceBlock else Color.White, CircleShape))
+    }
 }
 
 /** One of the other things to do there. */

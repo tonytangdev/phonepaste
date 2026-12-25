@@ -42,6 +42,8 @@ internal fun SendingScreen(
     computer: String,
     isSending: Boolean,
     delivery: Delivery?,
+    isListening: Boolean,
+    onListen: (Boolean) -> Unit,
     onSendClipboard: () -> Unit,
     onTest: () -> Unit,
     onReplace: () -> Unit,
@@ -54,7 +56,8 @@ internal fun SendingScreen(
         parcel = parcelNow(isSending, delivery),
         computer = { ComputerAfter(computer, delivery) },
         device = {
-            Controls(isSending, delivery, onSendClipboard, onReplace)
+            Controls(isSending, delivery, isListening, onSendClipboard, onReplace)
+            BlockSwitch(stringResource(R.string.listen), isListening, onListen)
             Others(onTest, onReplace)
             AboutButtons()
         },
@@ -65,6 +68,7 @@ internal fun SendingScreen(
 private fun ColumnScope.Controls(
     isSending: Boolean,
     delivery: Delivery?,
+    isListening: Boolean,
     onSendClipboard: () -> Unit,
     onReplace: () -> Unit,
 ) {
@@ -82,7 +86,8 @@ private fun ColumnScope.Controls(
         Box(middle.widthIn(max = 420.dp), contentAlignment = Alignment.TopCenter) {
             // Keeps its place while sending, so that nothing jumps.
             val usage = if (isSending) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
-            Words(stringResource(R.string.paired_usage), usage, align = TextAlign.Center)
+            val words = if (isListening) R.string.paired_usage else R.string.paired_usage_not_listening
+            Words(stringResource(words), usage, align = TextAlign.Center)
             if (isSending) Words(stringResource(R.string.sending), size = Size.BUTTON)
         }
     }

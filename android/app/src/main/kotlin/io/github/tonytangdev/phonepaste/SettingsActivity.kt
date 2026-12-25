@@ -45,6 +45,7 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private var stage by mutableStateOf<Stage>(Stage.Looking())
+    private val listening = ListeningSwitch(this)
     private var typed by mutableStateOf<String?>(null)
     private val sightings = mutableStateListOf<Sighting>()
     private var search: AutoCloseable? = null
@@ -52,9 +53,8 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // Receiving from the computer shows notifications, and needs the listener running.
-        askToShowNotifications()
-        ReceiveService.start(this)
+        listening.start()
+        lifecycle.addObserver(listening)
         if (intent.action == ACTION_PAIR) lookForComputers() else goHome()
         setContent { Screen() }
     }
@@ -104,6 +104,8 @@ class SettingsActivity : ComponentActivity() {
             computer = now.computer.name,
             isSending = now.isSending,
             delivery = now.delivery,
+            isListening = listening.isOn,
+            onListen = listening::turn,
             onSendClipboard = { send(now.computer, clipboardText()) },
             onTest = { send(now.computer, "Hello from PhonePaste") },
             onReplace = { lookForComputers() },

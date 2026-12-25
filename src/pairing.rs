@@ -170,6 +170,7 @@ impl Pairing {
             identifier: identifier(lines.next().unwrap_or_default())?,
             tailscale: None,
             collects: false,
+            listening_off: false,
             number: None,
         };
         let secret = self.person.random().ok_or(Refusal::NoRandomness)?;

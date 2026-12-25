@@ -7,7 +7,9 @@ use std::time::Duration;
 use axum::serve::Listener;
 use tokio::net::{TcpListener, TcpStream};
 
-use phonepaste::{Devices, Fingerprint, Me, Memory, Outbox, Pairing, Person, TAILSCALE_HEADER};
+use phonepaste::{
+    Devices, Fingerprint, LISTENING_HEADER, Me, Memory, Outbox, Pairing, Person, TAILSCALE_HEADER,
+};
 
 use super::FakeDesktop;
 
@@ -115,12 +117,35 @@ impl Computer {
         (status, body)
     }
 
+    /// A request in which the phone says whether it is `listening`.
+    pub(crate) async fn hears_listening(
+        &self,
+        phone: Fingerprint,
+        listening: &str,
+        path: &str,
+        body: &str,
+    ) -> u16 {
+        let says = [(LISTENING_HEADER, listening)];
+        self.hears_saying(phone, &says, path, body).await.0
+    }
+
     /// A request in which the phone says that its Tailscale address is `at`,
     /// and what the computer says of its own in return.
     pub(crate) async fn hears_from(
         &self,
         phone: Fingerprint,
         at: Option<&str>,
+        path: &str,
+        body: &str,
+    ) -> (u16, String, Option<String>) {
+        let says: Vec<_> = at.map(|at| (TAILSCALE_HEADER, at)).into_iter().collect();
+        self.hears_saying(phone, &says, path, body).await
+    }
+
+    async fn hears_saying(
+        &self,
+        phone: Fingerprint,
+        says: &[(&'static str, &str)],
         path: &str,
         body: &str,
     ) -> (u16, String, Option<String>) {
@@ -134,7 +159,7 @@ impl Computer {
             Arc::clone(&self.outbox),
         ));
         let (url, body) = (format!("http://{address}{path}"), body.to_owned());
-        let at = at.map(str::to_owned);
+        let says: Vec<_> = says.iter().map(|(h, v)| (*h, (*v).to_owned())).collect();
         tokio::task::spawn_blocking(move || {
             let client: ureq::Agent = ureq::Agent::config_builder()
                 .proxy(None)
@@ -143,8 +168,8 @@ impl Computer {
                 .build()
                 .into();
             let mut request = client.post(url);
-            if let Some(at) = at {
-                request = request.header(TAILSCALE_HEADER, at);
+            for (header, value) in says {
+                request = request.header(header, value);
             }
             let mut reply = request.send(body).unwrap();
             let status = reply.status().as_u16();

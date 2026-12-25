@@ -37,6 +37,23 @@ next only while no content has left: after that the content may have arrived, an
 it is never sent again. Someone else answering in one place does not rule out the
 next, and is still sent nothing.
 
+## Listening or not
+
+The person can turn listening off on an Android phone. It says so to the computer
+it is paired with, so that nothing is sent for nothing, in one header:
+
+    PhonePaste-Listening: off
+
+- It is `on` or `off`, and goes with every `/send` and `/pair/confirm`. A device
+  paired just now listens until it says otherwise.
+- When the person changes it, and whenever the app is opened, the phone also says it
+  in a `POST /listening` with an empty body. The reply is `200`, with the computer's
+  Tailscale address as above, or `403` when the device is not paired. A computer from
+  before this existed answers `404`, and goes on trying to send.
+- Only a paired device is believed, and only about itself. Without the header, or with
+  anything else in it, what was known stays.
+- While it is `off` the computer sends nothing there, and tells its person why.
+
 ## Collecting
 
 iOS lets no app listen in the background, so a device that cannot receive asks
