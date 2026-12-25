@@ -66,6 +66,8 @@ struct PairingScreen: View {
     }
 
     private func pairWith(_ find: @escaping @MainActor () async -> Place?) {
+        // What an earlier attempt left belongs to another computer.
+        Settings.LastAddress(of: nil).forget()
         take(.connecting) { neighbourhood in
             guard let place = await find() else {
                 return .failed("That is not a Tailscale name or address. Is Tailscale on?")
@@ -84,7 +86,7 @@ struct PairingScreen: View {
         _ next: Stage,
         _ step: @escaping @MainActor (NeighbourhoodOverTLS<Settings.LastAddress>) async -> PairingStep
     ) {
-        guard let neighbourhood = Settings.neighbourhood else {
+        guard let neighbourhood = Settings.neighbourhood(of: nil) else {
             return follow(.failed("Could not reach the keychain of this device"))
         }
         problem = nil

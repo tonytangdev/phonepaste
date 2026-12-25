@@ -32,7 +32,7 @@ import javax.net.ssl.SSLServerSocket
 import kotlin.concurrent.thread
 
 /**
- * Keeps the phone listening for the computer. Android only lets an app stay
+ * Keeps the phone listening for its computers. Android only lets an app stay
  * reachable in the background while it shows a permanent notification, which
  * is why this is a foreground service.
  */
@@ -83,7 +83,7 @@ class ReceiveService :
                 listening = socket
                 // Turned off before there was anything to close.
                 if (hasEnded) socket.close()
-                Receiver(this, DiscoveryService(this)) { Settings(this).computer }.serve(socket)
+                Receiver(this, { DiscoveryService(this, it) }) { Settings(this).computers }.serve(socket)
             } catch (_: IOException) {
                 // The port is taken; nothing can arrive, so stop pretending to listen.
                 stopSelf()
@@ -99,7 +99,10 @@ class ReceiveService :
             return START_NOT_STICKY
         }
         // Only a paired phone has a computer that looks for it.
-        if (presence == null && settings.computer != null) {
+        if (settings.computers.all.isEmpty()) {
+            presence?.close()
+            presence = null
+        } else if (presence == null) {
             val discovery = DiscoveryService(this)
             presence = discovery.announce(settings.me(settings.encryption, discovery).identifier)
         }
@@ -115,7 +118,7 @@ class ReceiveService :
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun copy(text: String): Boolean {
+    override fun copy(text: String, from: PairedComputer): Boolean {
         val clip = ClipData.newPlainText(getString(R.string.from_your_computer), text).apply {
             // Often a password or a code: keep it out of the clipboard preview.
             description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
@@ -135,13 +138,13 @@ class ReceiveService :
         }
         announce(
             Notification.Builder(this, ARRIVALS_CHANNEL)
-                .setContentTitle(getString(R.string.copied_from_your_computer))
+                .setContentTitle(getString(R.string.copied_from, from.name))
                 .setTimeoutAfter(COPIED_NOTICE_MILLIS),
         )
         return true
     }
 
-    override fun offerLink(link: WebLink): Boolean {
+    override fun offerLink(link: WebLink, from: PairedComputer): Boolean {
         // Without its notification the link would be lost without a word.
         if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return false
         val open = PendingIntent.getActivity(
@@ -155,7 +158,7 @@ class ReceiveService :
         )
         announce(
             Notification.Builder(this, ARRIVALS_CHANNEL)
-                .setContentTitle(getString(R.string.link_from_your_computer))
+                .setContentTitle(getString(R.string.link_from, from.name))
                 .setContentText(link.site)
                 .setContentIntent(open)
                 .setAutoCancel(true),
@@ -182,7 +185,10 @@ class ReceiveService :
         private const val COPIED_NOTICE_MILLIS = 4000L
         private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
-        /** Safe to call when already listening. Does nothing while the person has turned listening off. */
+        /**
+         * Safe to call when already listening, which is how it hears that computers came or went.
+         * Does nothing while the person has turned listening off.
+         */
         fun start(context: Context) {
             if (!Settings(context).isListening) return
             context.startForegroundService(Intent(context, ReceiveService::class.java))
@@ -209,23 +215,24 @@ class ListeningSwitch(private val activity: Activity) : DefaultLifecycleObserver
         Settings(activity).isListening = on
         changedTo = on
         if (on) start() else ReceiveService.stop(activity)
-        tellComputer()
+        tellComputers()
     }
 
-    /** Receiving from the computer shows notifications, and needs the listener running. */
+    /** Receiving from a computer shows notifications, and needs the listener running. */
     fun start() {
         if (!isOn) return
         activity.askToShowNotifications()
         ReceiveService.start(activity)
     }
 
-    /** The computer may have been out of reach when this last changed. */
-    override fun onStart(owner: LifecycleOwner) = tellComputer()
+    /** A computer may have been out of reach when this last changed. */
+    override fun onStart(owner: LifecycleOwner) = tellComputers()
 
-    private fun tellComputer() {
+    private fun tellComputers() {
         val context = activity.applicationContext
         val settings = Settings(context)
-        val computer = settings.computer ?: return
-        thread { tellWhetherListening(computer, settings.encryption, DiscoveryService(context)) }
+        for (computer in settings.computers.all) {
+            thread { tellWhetherListening(computer, settings.encryption, DiscoveryService(context, computer)) }
+        }
     }
 }

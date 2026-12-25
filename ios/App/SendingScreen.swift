@@ -1,16 +1,22 @@
 import PhonePasteCore
 import SwiftUI
 
-/// Sends the clipboard to the paired computer, tries it, and gets what the
+/// Sends the clipboard to the usual computer, tries it, and gets what every
 /// computer sends for as long as the app is in front.
 struct SendingScreen: View {
-    let computer: PairedComputer
-    let replace: () -> Void
+    let computers: PairedComputers
+    let usual: PairedComputer
+    let choose: (PairedComputer) -> Void
+    let add: () -> Void
+    let remove: () -> Void
+    let pairAgain: () -> Void
 
-    /// Nil until the computer was first asked.
-    @State private var arrival: Arrival?
-    /// The last one of the keys that send here, once the computer has said so.
-    @State private var key: String?
+    private struct Asking: Equatable {
+        let isInFront: Bool
+        let computers: [PairedComputer]
+    }
+
+    @State private var arrivals = Arrivals()
     @Environment(\.scenePhase) private var scenePhase
     @State private var parcel: ParcelPlace?
     @State private var delivery: Delivery?
@@ -20,8 +26,13 @@ struct SendingScreen: View {
             fit: isWaiting ? .halfway : Fit(after: outcome), computerLook: ComputerLook(after: outcome),
             parcel: parcel
         ) {
-            ComputerSays(name: computer.name, delivery: outcome)
-            if let key, outcome == nil, arrival?.isHere != true {
+            ComputerSays(
+                name: arrivals.newest?.from.name ?? usual.name, delivery: outcome,
+                isOneOfSeveral: !computers.others.isEmpty, hasSent: arrivals.newest != nil)
+            if arrivals.newest == nil, !computers.others.isEmpty {
+                OtherComputers(others: computers.others, isSending: isSending, choose: change)
+            }
+            if let key, outcome == nil, arrivals.newest == nil {
                 Text("Press ⌃⌥⌘\(key) there to send its clipboard here.")
                     .accessibilityLabel("Press Control Option Command \(key) there to send its clipboard here.")
                     .padding(.top, 6)
@@ -30,22 +41,30 @@ struct SendingScreen: View {
                     .animation(nil, value: isSending)
             }
         } device: {
-            if let arrival, arrival.isHere {
-                ArrivedView(arrival: arrival, done: putAway)
+            if let newest = arrivals.newest {
+                ArrivedView(arrival: newest.arrival, done: putAway)
             } else {
                 controls.allowsHitTesting(!isSending)
             }
         }
-        .task(id: scenePhase == .background) {
+        // Choosing another one does not start over: what is on its way would be lost.
+        .task(id: Asking(isInFront: scenePhase != .background, computers: computers.all)) {
             guard scenePhase != .background else {
                 // They left to paste it. A link still waits to be opened.
-                if case .text = arrival { putAway() }
+                arrivals.putAwayText()
+                settle()
                 return
             }
-            guard let neighbourhood = Settings.neighbourhood else { return }
-            await keepAsking(computer, over: neighbourhood) { await take($0) }
+            await withDiscardingTaskGroup { group in
+                for computer in computers.all {
+                    guard let neighbourhood = Settings.neighbourhood(of: computer) else { return }
+                    group.addTask {
+                        await keepAsking(computer, over: neighbourhood) { await take($0, from: computer) }
+                    }
+                }
+            }
         }
-        .sensoryFeedback(trigger: arrival) { _, arrival in arrival?.isHere == true ? .success : nil }
+        .sensoryFeedback(trigger: arrivals.newest) { _, newest in newest == nil ? nil : .success }
         .sensoryFeedback(trigger: delivery) { _, delivery in
             switch delivery {
             case .opened, .copied: .success
@@ -57,11 +76,11 @@ struct SendingScreen: View {
 
     @ViewBuilder private var controls: some View {
         if let outcome, case .failed(let problem) = outcome {
-            let title = delivery?.title ?? arrival?.title ?? ""
-            let advice = delivery?.advice ?? arrival?.advice ?? ""
+            let title = delivery?.title ?? answer?.title ?? ""
+            let advice = delivery?.advice ?? answer?.advice ?? ""
             if outcome.whereabouts != .atTheComputer { Text(title).font(.title2.bold()) }
             if !advice.isEmpty { Text(advice) }
-            if problem.needsPairing { Button("Pair again", action: replace).buttonStyle(.block) } else { paste }
+            if problem.needsPairing { Button("Pair again", action: pairAgain).buttonStyle(.block) } else { paste }
         } else {
             Spacer(minLength: 0)
             Text("Send the clipboard")
@@ -83,7 +102,8 @@ struct SendingScreen: View {
         Spacer(minLength: 12)
         Panel {
             Button("Send a test") { deliver { "Hello from PhonePaste" } }.buttonStyle(PanelButtonStyle())
-            Button("Change computer", action: replace).buttonStyle(PanelButtonStyle(leadsOn: true))
+            Button("Add a computer", action: add).buttonStyle(PanelButtonStyle(leadsOn: true))
+            Button("Remove \(usual.name)", action: remove).buttonStyle(PanelButtonStyle(leadsOn: true))
         }
         FeedbackButton()
     }
@@ -98,35 +118,49 @@ struct SendingScreen: View {
     }
 
     private var isSending: Bool { parcel == .leaving || parcel == .onItsWay }
-    private var isWaiting: Bool { arrival == nil && delivery == nil && !isSending }
+    private var isWaiting: Bool { arrivals.newest == nil && answer == nil && delivery == nil && !isSending }
+
+    /// What asking the usual computer last led to; nil until it was first asked.
+    private var answer: Arrival? { arrivals.answer(of: usual) }
+
+    /// The last one of the keys that send here, once the computer has said so.
+    private var key: String? { if case .nothing(let key) = answer { key } else { nil } }
 
     /// What became of the last send or, before there was one, of asking.
     private var outcome: Delivery? {
         if let delivery { return delivery }
-        guard !isSending, case .failed(let problem) = arrival else { return nil }
+        guard !isSending, arrivals.newest == nil, case .failed(let problem) = answer else { return nil }
         return .failed(problem)
     }
 
-    private func take(_ new: Arrival) async {
-        guard new.isHere else {
-            if case .nothing(let told) = new { key = told }
-            if arrival?.isHere != true { arrival = new }
-            return
-        }
+    private func take(_ new: Arrival, from computer: PairedComputer) async {
+        guard new.isHere else { return arrivals.take(new, from: computer) }
         if case .text(let text) = new { copyFromComputer(text) }
         // One paper at a time.
         while isSending { try? await Task.sleep(for: Journey.start) }
         delivery = nil
-        arrival = new
+        arrivals.take(new, from: computer)
         parcel = .atTheComputer
         try? await Task.sleep(for: Journey.start)
-        parcel = .here
+        settle()
         AccessibilityNotification.Announcement("\(new.title). \(new.advice)").post()
     }
 
     private func putAway() {
-        arrival = .nothing(key: key)
+        arrivals.putAway()
+        settle()
+    }
+
+    /// The paper lies here for as long as there is something to deal with.
+    private func settle() {
+        guard !isSending else { return }
+        parcel = arrivals.newest == nil ? nil : .here
+    }
+
+    private func change(to computer: PairedComputer) {
+        delivery = nil
         parcel = nil
+        choose(computer)
     }
 
     private func deliver(_ content: @escaping @MainActor () async -> String) {
@@ -136,7 +170,7 @@ struct SendingScreen: View {
         Task {
             try? await Task.sleep(for: Journey.start)
             parcel = .onItsWay
-            let outcome = await sendVisibly(content)
+            let outcome = await sendVisibly(to: usual, content)
             parcel = ParcelPlace(after: outcome)
             delivery = outcome
             AccessibilityNotification.Announcement(outcome.message).post()

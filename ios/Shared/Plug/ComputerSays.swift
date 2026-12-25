@@ -5,6 +5,9 @@ import SwiftUI
 struct ComputerSays: View {
     let name: String
     let delivery: Delivery?
+    var isOneOfSeveral = false
+    /// Whether something it sent is here to deal with.
+    var hasSent = false
 
     var body: some View {
         // On top of each other, so that one does not push the other away while they change places.
@@ -20,12 +23,18 @@ struct ComputerSays: View {
                 .transition(.oneAfterTheOther)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(delivery == .failed(.someoneElse) ? "Not your computer" : "Paired with").opacity(0.8)
+                    Text(label).opacity(0.8)
                     Text(name).font(.title.bold())
                 }
                 .transition(.oneAfterTheOther)
             }
         }
+    }
+
+    private var label: String {
+        if delivery == .failed(.someoneElse) { return "Not your computer" }
+        if hasSent { return "From" }
+        return isOneOfSeveral ? "Sends to" : "Paired with"
     }
 }
 
