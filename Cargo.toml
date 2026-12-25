@@ -34,10 +34,20 @@ notify-rust = "4.19.0"
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 tray-icon = { version = "0.28.0", default-features = false }
 
-# wry is the window that adds a device. Only on a Mac, since only a Mac can pair so far;
-# on Linux it would also bring in all of WebKitGTK.
-[target.'cfg(target_os = "macos")'.dependencies]
+# The window that adds a device. On Linux it would bring in all of WebKitGTK.
 wry = { version = "0.58.2", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+# Asks before a device is removed.
+rfd = { version = "0.18.0", default-features = false }
+# Launching at login is a line in the registry.
+windows-registry = "0.101.0"
+
+# Gives the program its icon and version.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1.34", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
 # Apple's notification centre, which shows PhonePaste's own icon. While our window
 # is in front macOS shows nothing unless a delegate says so, and writing that
 # delegate takes the unsafe code that this crate forbids itself.

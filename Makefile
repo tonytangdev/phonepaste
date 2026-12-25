@@ -3,7 +3,7 @@
 # Named one by one, because ios/ also holds what Xcode generates.
 SWIFT_SOURCES = App Controls Intents Share Shared PhonePasteKit/Package.swift PhonePasteKit/Sources PhonePasteKit/Tests
 
-.PHONY: check check-rules check-rust check-deps check-android check-ios mac-app ios-archive fix hooks
+.PHONY: check check-rules check-rust check-deps check-android check-ios mac-app windows-installer ios-archive fix hooks
 
 check: check-rules check-rust check-deps check-android check-ios
 
@@ -39,6 +39,10 @@ endif
 # the one a release is made from, for Apple silicon and Intel.
 mac-app:
 	sh scripts/build-mac-app.sh $(VERSION)
+
+# The Windows installer, on Windows with Inno Setup 6. VERSION=1.2.3 is required.
+windows-installer:
+	sh scripts/build-windows-installer.sh $(VERSION)
 
 # The iOS app as a release uploads it, before anyone signs it.
 ios-archive:

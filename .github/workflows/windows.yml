@@ -1,0 +1,39 @@
+name: Windows installer
+
+# For CI and for a release, so that what people install was started once.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The version, such as v1.2.3
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Installer
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Not cached: what people install is built from scratch.
+      - run: sh scripts/build-windows-installer.sh "${TAG#v}"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          path: target/PhonePaste-Setup.exe
+          if-no-files-found: error
+      - run: scripts/check-windows-app.ps1 -Picture window.png
+        shell: pwsh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: windows-window
+          path: window.png

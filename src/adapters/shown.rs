@@ -15,7 +15,11 @@ use super::view::Pressed;
 use super::window::Window;
 use super::{confirming, hotkey, network};
 
-const FEEDBACK: &str = "mailto:phonepaste@tonytang.dev?subject=PhonePaste%20feedback%20%28Mac%29";
+const FEEDBACK: &str = if cfg!(windows) {
+    "mailto:phonepaste@tonytang.dev?subject=PhonePaste%20feedback%20%28Windows%29"
+} else {
+    "mailto:phonepaste@tonytang.dev?subject=PhonePaste%20feedback%20%28Mac%29"
+};
 
 pub(crate) struct Shown {
     agent: Agent,

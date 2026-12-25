@@ -1,3 +1,5 @@
+// Otherwise Windows opens a black window next to the app.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![expect(
     clippy::print_stderr,
     reason = "the binary owns the terminal: it says why it stopped"

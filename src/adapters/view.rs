@@ -33,7 +33,7 @@ pub(crate) enum Choice {
 
 /// What the person did in the window that adds a device.
 #[cfg_attr(
-    not(target_os = "macos"),
+    not(any(target_os = "macos", windows)),
     expect(dead_code, reason = "without a window there is nothing to press")
 )]
 pub(crate) enum Pressed {
@@ -47,7 +47,7 @@ pub(crate) enum Pressed {
     Close,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 impl Pressed {
     pub(crate) fn from_page(said: &str) -> Option<Self> {
         let (what, code) = said.split_once(' ').unwrap_or((said, ""));

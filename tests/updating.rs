@@ -21,6 +21,7 @@ const HOUR: Duration = Duration::from_hours(1);
 
 struct StandInReleases {
     newest: Option<String>,
+    can_install: bool,
     refuses: Option<NotInstalled>,
     installed: Mutex<Vec<Version>>,
 }
@@ -35,6 +36,9 @@ impl Releases for StandInReleases {
     fn newest(&self) -> Option<String> {
         self.newest.clone()
     }
+    fn can_install(&self) -> bool {
+        self.can_install
+    }
     fn install(&self, version: Version) -> Result<(), NotInstalled> {
         self.record(version);
         self.refuses.map_or(Ok(()), Err)
@@ -44,6 +48,7 @@ impl Releases for StandInReleases {
 fn newest_is(version: &str) -> StandInReleases {
     StandInReleases {
         newest: Some(format!("{RELEASES}/tag/v{version}")),
+        can_install: true,
         refuses: None,
         installed: Mutex::default(),
     }
@@ -178,6 +183,30 @@ fn an_update_that_failed_is_explained_and_can_be_tried_again() {
         let about = updates.about();
         assert!(about.is_waiting && !about.is_busy, "{reason:?}");
     }
+}
+
+#[test]
+fn an_app_that_cannot_replace_itself_opens_the_download_page_instead() {
+    let updates = running("0.9.0", &StandInMemory::default());
+    let desktop = FakeDesktop::default();
+    let releases = StandInReleases {
+        can_install: false,
+        ..newest_is("0.10.0")
+    };
+
+    let offered = updates.look_if_due(SystemTime::now(), &releases);
+    let next = updates.choose(&releases, &desktop);
+
+    assert!(
+        matches!(&offered, Next::Offer(said) if said.contains("download") && !said.contains("restarts")),
+        "{offered:?}"
+    );
+    assert_eq!(next, Next::Nothing);
+    assert_eq!(
+        desktop.actions(),
+        [Call::Opened(format!("{RELEASES}/latest"))]
+    );
+    assert!(!updates.about().is_busy, "it can be chosen again");
 }
 
 #[test]

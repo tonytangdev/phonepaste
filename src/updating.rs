@@ -113,7 +113,7 @@ impl Updates {
             self.found(newest);
             return Next::Nothing;
         }
-        self.offer(newest)
+        self.offer(newest, releases)
     }
 
     /// The person chose the action in the menu, or took an offer. Waits for the
@@ -131,6 +131,11 @@ impl Updates {
         (self.changed)();
         match task {
             Busy::Looking => self.look(releases, desktop),
+            Busy::Installing(_) if !releases.can_install() => {
+                self.change(|state| state.busy = None);
+                open_downloads(desktop);
+                Next::Nothing
+            }
             Busy::Installing(version) => self.install(version, releases, desktop),
         }
     }
@@ -170,7 +175,7 @@ impl Updates {
                 );
                 Next::Nothing
             }
-            Some(newest) if newest > self.running => self.offer(newest),
+            Some(newest) if newest > self.running => self.offer(newest, releases),
             Some(newest) => {
                 self.found(newest);
                 say(
@@ -200,9 +205,7 @@ impl Updates {
             ),
             NotInstalled::NotAllowed => {
                 // The page is where the person can do by hand what the app may not.
-                if let Err(failure) = desktop.open_url(&format!("{RELEASES}/latest")) {
-                    log_problem(failure);
-                }
+                open_downloads(desktop);
                 "PhonePaste cannot replace itself where it is. Download the new one and drag it \
                  to Applications."
                     .to_owned()
@@ -212,11 +215,16 @@ impl Updates {
         Next::Nothing
     }
 
-    fn offer(&self, newer: Version) -> Next {
+    fn offer(&self, newer: Version, releases: &dyn Releases) -> Next {
         self.found(newer);
         self.keep(|state| state.offered = Some(newer));
+        let what_a_click_does = if releases.can_install() {
+            "update: PhonePaste restarts and stays paired."
+        } else {
+            "download it."
+        };
         Next::Offer(format!(
-            "Version {newer} is out. Click to update: PhonePaste restarts and stays paired."
+            "Version {newer} is out. Click to {what_a_click_does}"
         ))
     }
 
@@ -246,6 +254,12 @@ impl Updates {
     fn state(&self) -> MutexGuard<'_, State> {
         // Every change is complete before the lock is let go.
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn open_downloads(desktop: &dyn Desktop) {
+    if let Err(failure) = desktop.open_url(&format!("{RELEASES}/latest")) {
+        log_problem(failure);
     }
 }
 

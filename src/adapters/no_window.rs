@@ -1,4 +1,4 @@
-//! Stands in for the window where there is none: only a Mac can pair so far.
+//! Stands in for the window where there is none: only a Mac and Windows can pair so far.
 
 use phonepaste::Adding;
 use tao::event_loop::EventLoopWindowTarget;
