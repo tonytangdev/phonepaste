@@ -3,6 +3,7 @@
 
 mod agent;
 mod bonjour;
+mod confirming;
 mod courier;
 mod doorway;
 mod encryption;
@@ -10,6 +11,8 @@ pub(crate) mod event_loop;
 mod hotkey;
 #[cfg(any(target_os = "macos", windows))]
 mod login;
+#[cfg(any(target_os = "macos", windows))]
+mod menu;
 mod network;
 mod notifications;
 mod person;

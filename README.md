@@ -13,8 +13,8 @@ both to send from anywhere; without it, PhonePaste works on your Wi-Fi.
 |---|---|---|---|
 | Android | Computer | Share sheet, or a Quick Settings tile for the clipboard | A link opens in the browser; text lands on the clipboard |
 | iPhone, iPad | Computer | Share sheet, or the app's Paste button for the clipboard | The same |
-| Computer | Android | Ctrl+Option+Cmd+V sends the clipboard | Text lands on the clipboard; a link arrives as a notification |
-| Computer | iPhone, iPad | The same keys, then open PhonePaste there | Text lands on the clipboard; a link waits for a tap |
+| Computer | Android | Ctrl+Option+Cmd+V, or the menu, sends the clipboard | Text lands on the clipboard; a link arrives as a notification |
+| Computer | iPhone, iPad | The same, then open PhonePaste there | Text lands on the clipboard; a link waits for a tap |
 
 Status: early. The desktop agent works on macOS and is written to be portable,
 but has not been run on Windows or Linux yet, and only pairs on a Mac so far.
@@ -33,22 +33,24 @@ silicon and Intel. To build it instead:
     open /Applications/PhonePaste.app
 
 With no device paired yet, a window shows how to set your phone up: scan the code in it
-to get PhonePaste there. The icon in the menu bar says what it is doing and holds the rest: adding and
-removing devices, the one phone that **Ctrl+Option+Cmd+V** sends the clipboard
-to (⌃⌥⌘V in the menu), the number of each phone, and **Launch at login**. macOS asks once whether it may find devices on the
+to get PhonePaste there. The icon in the menu bar says what it is doing and sends the
+clipboard to any phone you click. **Manage devices** there picks the one phone that
+**Ctrl+Option+Cmd+V** (⌃⌥⌘V) sends to and removes devices; **Settings** has **Launch at
+login** and the rest. macOS asks once whether it may find devices on the
 local network; without that, phones cannot find it.
 
 ### Update
 
 PhonePaste checks for a newer version once a day and tells you about each one once. Its
-icon in the menu bar has a dot for as long as one is waiting. Click
+icon in the menu bar has a dot for as long as one is waiting, and fades while it checks or
+updates. Click
 that notification, or choose **Update to PhonePaste …** in the menu: it downloads the new
 version, checks that it is signed by the same developer, restarts and says so. Your
 devices stay paired. If macOS does not let it replace itself, the download page opens instead.
 
 **Check for updates** in the menu looks right away. The check asks GitHub for the number
 of the latest release and sends nothing about you or your devices, though GitHub sees your IP
-address, as any website does. Turn off **Check for updates every day** to stop it.
+address, as any website does. Turn off **Check for updates every day** under **Settings** to stop it.
 
 Versions up to 0.9.0 cannot do this yet: download the next one by hand and drag it over the
 old one. An app you built yourself does not update itself.
@@ -73,10 +75,13 @@ How it works is written down in [protocol/pairing.md](protocol/pairing.md).
 
 ## Send to one of several phones
 
-**Ctrl+Option+Cmd+V** always sends to the phone picked in the menu. Each phone
+**Ctrl+Option+Cmd+V** always sends to the phone picked under **Manage devices** in the menu. Each phone
 also has a number, shown next to its name there: **Ctrl+Option+Cmd+1** sends
 to the first, whichever one is picked. A phone keeps its number when another is removed;
 the next one you pair gets the lowest that is free.
+
+To send without keys, click the phone's name in the menu. The phone picked for
+Ctrl+Option+Cmd+V stays the same.
 
 An iPhone or iPad says **(only sends so far)** there until a PhonePaste that can receive
 has been open on it. Its keys then tell you so instead of sending.
@@ -89,7 +94,7 @@ whenever one sends to the other, so after adding Tailscale, send once on the Wi-
 
 A send tries the Wi-Fi first and Tailscale only when the other device is not there,
 which on somebody else's Wi-Fi takes a few seconds. Turning off **Use the local
-network** in the menu leaves Tailscale as the only way.
+network** under **Settings** in the menu leaves Tailscale as the only way.
 
 ## Send from a script
 
@@ -136,7 +141,7 @@ app it is about. Nothing else is filled in, and nothing is sent until you send i
   them see each other.
 - While the local network is used, the computer announces a random identifier on
   every network it joins. It never changes, so somebody who sees it twice can tell
-  that it is the same computer. **Use the local network** in the menu turns it off.
+  that it is the same computer. **Use the local network** under **Settings** in the menu turns it off.
 - Tailscale addresses are recognised by their range (100.64.0.0/10), which some
   carrier networks also use.
 - IPv4 only.

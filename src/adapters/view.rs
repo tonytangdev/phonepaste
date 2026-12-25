@@ -21,6 +21,7 @@ pub(crate) struct View {
 pub(crate) enum Choice {
     AddDevice,
     UseWifi,
+    SendClipboardTo(Fingerprint),
     HotkeyTo(Fingerprint),
     Remove(Fingerprint),
     LaunchAtLogin,

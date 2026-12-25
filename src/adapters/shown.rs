@@ -1,6 +1,8 @@
 //! The agent as the person sees it: the menu, the window and the hotkey.
 
-use phonepaste::{Desktop, Shortcut, Sound};
+use std::time::Instant;
+
+use phonepaste::{Desktop, Fingerprint, PairedDevice, Presses, Shortcut, Sound};
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 
 use super::agent::Agent;
@@ -11,7 +13,7 @@ use super::tray::{Choice, Tray, View};
 use super::updates::Updating;
 use super::view::Pressed;
 use super::window::Window;
-use super::{hotkey, network};
+use super::{confirming, hotkey, network};
 
 const FEEDBACK: &str = "mailto:phonepaste@tonytang.dev?subject=PhonePaste%20feedback%20%28Mac%29";
 
@@ -23,12 +25,13 @@ pub(crate) struct Shown {
     window: Option<Window>,
     question: Option<Question>,
     hotkeys: Option<hotkey::Claimed>,
+    presses: Presses,
     about_scripts: Option<String>,
     trouble: Option<String>,
 }
 
 impl Shown {
-    pub(crate) const fn new(
+    pub(crate) fn new(
         agent: Agent,
         updating: Option<Updating>,
         tray: Tray,
@@ -42,6 +45,7 @@ impl Shown {
             window: None,
             question: None,
             hotkeys: None,
+            presses: Presses::default(),
             about_scripts: None,
             trouble: None,
         }
@@ -70,13 +74,21 @@ impl Shown {
         match news {
             News::AboutScripts(text) => self.about_scripts = Some(text),
             News::NotReceiving(reason) => self.trouble = Some(reason),
-            News::HotkeyPressed(shortcut) => self.agent.send_clipboard(shortcut),
+            News::HotkeyPressed(shortcut) => {
+                let device = devices.device_for(shortcut);
+                self.send_clipboard(device);
+            }
             News::ToCompare(question) => self.ask(question),
             News::Pressed(pressed) => self.follow(pressed),
             News::Chosen(Choice::AddDevice) => self.add_device(target),
             News::Chosen(Choice::UseWifi) => devices.set_wifi(!devices.use_wifi()),
+            News::Chosen(Choice::SendClipboardTo(to)) => {
+                let device = self.device(&to);
+                self.send_clipboard(device);
+            }
             News::Chosen(Choice::HotkeyTo(device)) => devices.send_hotkey_to(&device),
-            News::Chosen(Choice::Remove(device)) => devices.forget(&device),
+            News::Chosen(Choice::Remove(device)) => self.ask_to_remove(device),
+            News::Remove(device) => devices.forget(&device),
             News::Chosen(Choice::LaunchAtLogin) => Tray::switch_launch_at_login(),
             News::Chosen(Choice::SendFeedback) => send_feedback(),
             News::Chosen(Choice::Update) => {
@@ -95,6 +107,34 @@ impl Shown {
             | News::Restart
             | News::Chosen(Choice::Quit) => {}
         }
+    }
+
+    fn device(&self, wanted: &Fingerprint) -> Option<PairedDevice> {
+        let mut all = self.agent.devices.all().into_iter();
+        all.find(|device| device.fingerprint == *wanted)
+    }
+
+    fn send_clipboard(&mut self, to: Option<PairedDevice>) {
+        if let Some(device) = to
+            && self.presses.is_new(device.fingerprint, Instant::now())
+        {
+            self.agent.send_clipboard(device);
+        }
+    }
+
+    /// The answer can take as long as the person likes; the event loop must not wait.
+    fn ask_to_remove(&self, device: Fingerprint) {
+        let Some(PairedDevice { name, .. }) = self.device(&device) else {
+            return;
+        };
+        let tell = self.tell.clone();
+        std::thread::spawn(move || {
+            let question = format!("Remove {name}?");
+            let consequence = "To use it with this computer again, you have to pair it again.";
+            if confirming::is_sure(&question, consequence, "Remove") {
+                tell.send_event(News::Remove(device)).ok();
+            }
+        });
     }
 
     fn ask(&mut self, question: Question) {

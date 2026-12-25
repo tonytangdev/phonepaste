@@ -23,12 +23,12 @@ pub enum Next {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AboutUpdates {
     pub version: String,
-    /// What can be chosen; none while something is already going on.
-    pub action: Option<String>,
-    /// Whether that installs a newer version, and so deserves to be seen.
+    /// What can be chosen or, while busy, what is going on. Always there, so that
+    /// the menu keeps its shape.
+    pub action: String,
+    pub is_busy: bool,
+    /// Whether there is a newer version, which deserves to be seen.
     pub is_waiting: bool,
-    /// Shown next to the icon, because the menu closes when something is chosen.
-    pub beside_icon: Option<&'static str>,
     pub by_itself: bool,
 }
 
@@ -142,29 +142,18 @@ impl Updates {
     #[must_use]
     pub fn about(&self) -> AboutUpdates {
         let state = self.state();
-        let (version, action, beside_icon) = match (state.busy, state.newer) {
-            (Some(Busy::Looking), _) => {
-                let version = format!("PhonePaste {}", self.running);
-                (version, None, Some("Checking…"))
-            }
-            (Some(Busy::Installing(newer)), _) => {
-                let version = format!("Updating to PhonePaste {newer}…");
-                (version, None, Some("Updating…"))
-            }
-            (None, newer) => {
-                let version = format!("PhonePaste {}{}", self.running, state.outcome);
-                let action = newer.map_or_else(
-                    || "Check for updates".to_owned(),
-                    |newer| format!("Update to PhonePaste {newer}"),
-                );
-                (version, Some(action), None)
-            }
+        let action = match (state.busy, state.newer) {
+            (Some(Busy::Looking), _) => "Checking for updates…".to_owned(),
+            (Some(Busy::Installing(newer)), _) => format!("Updating to PhonePaste {newer}…"),
+            (None, Some(newer)) => format!("Update to PhonePaste {newer}"),
+            (None, None) => "Check for updates".to_owned(),
         };
+        let outcome = state.busy.map_or(state.outcome, |_| "");
         AboutUpdates {
-            version,
-            is_waiting: action.is_some() && state.newer.is_some(),
+            version: format!("PhonePaste {}{outcome}", self.running),
             action,
-            beside_icon,
+            is_busy: state.busy.is_some(),
+            is_waiting: state.newer.is_some(),
             by_itself: !state.looks_not_by_itself,
         }
     }

@@ -53,7 +53,7 @@ pub(crate) fn pressed(id: u32) -> Option<Shortcut> {
         .find(|shortcut| keys(*shortcut).is_some_and(|keys| keys.id() == id))
 }
 
-fn keys(shortcut: Shortcut) -> Option<HotKey> {
+pub(crate) fn keys(shortcut: Shortcut) -> Option<HotKey> {
     let key = match shortcut {
         Shortcut::Usual => Code::KeyV,
         Shortcut::Number(1) => Code::Digit1,

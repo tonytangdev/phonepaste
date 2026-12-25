@@ -4,7 +4,7 @@ use std::io;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use phonepaste::{Devices, Fingerprint, Me, Options, Outbox, Pairing, Ready, Shortcut};
+use phonepaste::{Devices, Fingerprint, Me, Options, Outbox, PairedDevice, Pairing, Ready};
 
 use super::bonjour::{self, Nearby};
 use super::courier::ToDevices;
@@ -75,10 +75,7 @@ impl Agent {
         }
     }
 
-    pub(crate) fn send_clipboard(&self, shortcut: Shortcut) {
-        let Some(device) = self.devices.device_for(shortcut) else {
-            return;
-        };
+    pub(crate) fn send_clipboard(&self, device: PairedDevice) {
         let courier = ToDevices {
             identity: Arc::clone(&self.identity),
             nearby: self.nearby.clone(),

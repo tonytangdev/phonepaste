@@ -1,5 +1,6 @@
 //! The devices this computer is paired with, and what it remembers of them.
 
+mod menu;
 mod text;
 
 use std::net::Ipv4Addr;
@@ -8,6 +9,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use crate::shortcut::NUMBERS;
 use crate::tailnet::told_address;
 use crate::{Failure, Fingerprint, log_problem};
+
+pub use menu::Obstacle;
 
 /// A device says in this header whether it listens: see `protocol/pairing.md`.
 pub const LISTENING_HEADER: &str = "phonepaste-listening";
