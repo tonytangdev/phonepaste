@@ -2,9 +2,6 @@
 
     app_store.py uploaded VERSION BUILD                  # prints yes or no
     app_store.py submit VERSION BUILD WHATS_NEW_FILE
-
-APP_STORE_KEY, APP_STORE_KEY_ID and APP_STORE_ISSUER_ID are an App Store Connect
-API key with the App Manager role.
 """
 
 import os
@@ -12,10 +9,9 @@ import sys
 import time
 from pathlib import Path
 
-from store_api import call, signed_token
+from app_store_connect import ask, link
 
 BUNDLE = "io.github.tonytangdev.phonepaste"
-HOST = os.environ.get("APP_STORE_HOST", "https://api.appstoreconnect.apple.com")
 POLL_SECONDS = float(os.environ.get("APP_STORE_POLL_SECONDS", "30"))
 PROCESSING_SECONDS = 45 * 60
 
@@ -23,24 +19,6 @@ PROCESSING_SECONDS = 45 * 60
 OPEN = "PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED,INVALID_BINARY"
 SUBMITTED = ("WAITING_FOR_REVIEW", "IN_REVIEW", "ACCEPTED", "PENDING_APPLE_RELEASE")
 RELEASED = ("PENDING_DEVELOPER_RELEASE", "PROCESSING_FOR_DISTRIBUTION", "READY_FOR_DISTRIBUTION")
-
-
-def ask(method, path, query=None, body=None):
-    # Apple refuses a token that lasts over 20 minutes, and processing can take longer.
-    now = int(time.time())
-    header = {"alg": "ES256", "kid": os.environ["APP_STORE_KEY_ID"], "typ": "JWT"}
-    claims = {
-        "iss": os.environ["APP_STORE_ISSUER_ID"],
-        "iat": now,
-        "exp": now + 600,
-        "aud": "appstoreconnect-v1",
-    }
-    token = signed_token(header, claims, os.environ["APP_STORE_KEY"])
-    return call(method, HOST + path, token, query, body and {"data": body}).get("data")
-
-
-def link(kind, identifier):
-    return {"data": {"type": kind, "id": identifier}}
 
 
 def find_build(app, version, number):

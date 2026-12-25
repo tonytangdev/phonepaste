@@ -4,8 +4,7 @@
 #     upload-ios.sh PhonePaste.xcarchive
 #
 # IOS_CERTIFICATE_BASE64 and IOS_CERTIFICATE_PASSWORD are an "Apple
-# Distribution" certificate with its key; the rest is the key app_store.py uses,
-# with which Xcode fetches the provisioning profiles.
+# Distribution" certificate with its key; the rest is in app_store_connect.py.
 set -eu
 
 archive=$1
@@ -26,22 +25,14 @@ security set-key-partition-list -S apple-tool:,apple: -s \
 security list-keychains -d user -s "$keychain" login.keychain-db
 
 # The team is in the certificate, so the repository need not name it.
-team=$(security find-certificate -c "Apple Distribution" -p "$keychain" |
-    openssl x509 -noout -subject -nameopt multiline |
+security find-certificate -c "Apple Distribution" -p "$keychain" > "$work/certificate.pem"
+team=$(openssl x509 -in "$work/certificate.pem" -noout -subject -nameopt multiline |
     sed -n 's/^ *organizationalUnitName *= //p')
-[ -n "$team" ] || { echo "The certificate is not an \"Apple Distribution\" one" >&2; exit 1; }
+serial=$(openssl x509 -in "$work/certificate.pem" -noout -serial | sed 's/^serial=//')
 
+python3 scripts/release/export_options.py "$archive" "$serial" "$team" "$work/options.plist"
 printf %s "$APP_STORE_KEY" > "$work/key.p8"
-options="$work/options.plist"
-plutil -create xml1 "$options"
-plutil -insert method -string app-store-connect "$options"
-plutil -insert destination -string upload "$options"
-plutil -insert signingStyle -string automatic "$options"
-plutil -insert teamID -string "$team" "$options"
-# Otherwise Xcode picks another build number than the one submitted afterwards.
-plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
-
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/export" \
-    -exportOptionsPlist "$options" -allowProvisioningUpdates \
+    -exportOptionsPlist "$work/options.plist" \
     -authenticationKeyPath "$work/key.p8" -authenticationKeyID "$APP_STORE_KEY_ID" \
     -authenticationKeyIssuerID "$APP_STORE_ISSUER_ID"
