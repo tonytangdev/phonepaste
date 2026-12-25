@@ -28,6 +28,8 @@ impl fmt::Display for Version {
 pub trait Releases: Send + Sync {
     /// The address of the newest one's page; none when nobody answered.
     fn newest(&self) -> Option<String>;
+    /// Whether it can be installed from here; otherwise the person downloads it.
+    fn can_install(&self) -> bool;
     /// Puts `version` in the place of the one that runs, which keeps running.
     /// Unless it succeeds, nothing has changed.
     fn install(&self, version: Version) -> Result<(), NotInstalled>;

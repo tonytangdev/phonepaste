@@ -9,7 +9,8 @@
         <div class="end">
           <button class="quiet" id="help" aria-expanded="false" aria-controls="helping">It’s not showing up</button>
           <div id="helping" hidden>
-            <p>Both have to be on the same Wi-Fi. If System Settings lists PhonePaste under Privacy &amp; Security, Local Network, turn it on there.</p>
+            <p data-if="windows">Both have to be on the same Wi-Fi. If Windows asks whether PhonePaste may use the network, allow it. To change it later, open Windows Security, Firewall &amp; network protection, Allow an app through firewall.</p>
+            <p data-unless="windows">Both have to be on the same Wi-Fi. If System Settings lists PhonePaste under Privacy &amp; Security, Local Network, turn it on there.</p>
             <p data-if="address">Some networks hide devices from each other. With Tailscale on both, tap “It’s not showing up” on the phone and type <strong class="address" data-text="address"></strong></p>
             <p data-unless="address">Guest networks often hide devices from each other. Then use another one.</p>
           </div>

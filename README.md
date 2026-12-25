@@ -13,15 +13,17 @@ both to send from anywhere; without it, PhonePaste works on your Wi-Fi.
 |---|---|---|---|
 | Android | Computer | Share sheet, or a Quick Settings tile for the clipboard | A link opens in the browser; text lands on the clipboard |
 | iPhone, iPad | Computer | Share sheet, or the app's Paste button for the clipboard | The same |
-| Computer | Android | Ctrl+Option+Cmd+V, or the menu, sends the clipboard | Text lands on the clipboard; a link arrives as a notification |
+| Computer | Android | Ctrl+Option+Cmd+V (Ctrl+Alt+Win+V on Windows), or the menu, sends the clipboard | Text lands on the clipboard; a link arrives as a notification |
 | Computer | iPhone, iPad | The same, then open PhonePaste there | Text lands on the clipboard; a link waits for a tap |
 
-Status: early. The desktop agent works on macOS and is written to be portable,
-but has not been run on Windows or Linux yet, and only pairs on a Mac so far.
+Status: early. The desktop agent works on macOS and Windows. On Linux it has not been
+run yet, and cannot pair.
 iOS does not let an app keep listening in the background, so what a computer sends to
 an iPhone waits on the computer until PhonePaste is opened there.
 
 ## Run
+
+### On a Mac
 
 Download `PhonePaste.dmg` from the
 [latest release](https://github.com/tonytangdev/phonepaste/releases/latest), drag
@@ -39,6 +41,25 @@ clipboard to any phone you click. **Manage devices** there picks the one phone t
 login** and the rest. macOS asks once whether it may find devices on the
 local network; without that, phones cannot find it.
 
+### On Windows
+
+Download `PhonePaste-Setup.exe` from the
+[latest release](https://github.com/tonytangdev/phonepaste/releases/latest) and open it.
+It runs on Windows 10 (version 1809) or later and needs no administrator to install.
+
+- The installer is not signed yet, so Windows may say that it protected your PC. Choose
+  **More info**, then **Run anyway**.
+- When Windows asks whether PhonePaste may use the network, allow it: phones cannot
+  reach the computer otherwise. That answer does need an administrator.
+- Its icon is in the corner of the taskbar, often behind the **^** arrow.
+
+The menu is the same as on a Mac. The keys are **Ctrl+Alt+Win** instead of
+Ctrl+Option+Cmd. To build the installer instead, you need Rust, Visual Studio's C++ build
+tools, Git and Inno Setup 6: `make windows-installer VERSION=0.0.1`, or the script it runs.
+
+Uninstall it under Settings → Apps. Your paired devices stay in
+`%LOCALAPPDATA%\PhonePaste`; delete that folder too to forget them.
+
 ### Update
 
 PhonePaste checks for a newer version once a day and tells you about each one once. Its
@@ -51,6 +72,9 @@ devices stay paired. If macOS does not let it replace itself, the download page 
 **Check for updates** in the menu looks right away. The check asks GitHub for the number
 of the latest release and sends nothing about you or your devices, though GitHub sees your IP
 address, as any website does. Turn off **Check for updates every day** under **Settings** to stop it.
+
+On Windows it does not replace itself yet: the same menu item and notification open the
+download page. Open the new installer over the old version; your devices stay paired.
 
 Versions up to 0.9.0 cannot do this yet: download the next one by hand and drag it over the
 old one. An app you built yourself does not update itself.
@@ -235,59 +259,7 @@ Xcode 26 or later for the iOS app; elsewhere that part is skipped. Lints are
 strict and warnings are errors everywhere; [AGENTS.md](AGENTS.md) has the
 rules for contributors, human or not.
 
-### Release
-
-Push a version tag from `main`:
-
-    git tag v0.1.0 && git push origin v0.1.0
-
-The tag becomes the version of every app, and has to be three numbers: Mac
-apps look for `v1.2.3` and for `PhonePaste.dmg` in the latest release to update themselves. Once CI has passed
-on `main` for that commit and the `release` environment is approved, the Mac app and the APK appear under Releases, signed.
-
-The same run sends a phone app to its store when the tagged commit has a What's New text
-for that version:
-
-| Text | Where the version goes |
-|---|---|
-| `android/play/whats-new/0.1.0.txt` | Google Play, to everyone on the track |
-| `ios/appstore/whats-new/0.1.0.txt` | Apple's review, then the App Store as soon as it passes |
-
-Without the text, that store keeps the version it has, which suits a release that only
-changes the computer. GitHub asks for approval again before the Google Play job, which waits
-for the release to be published, and before the submission to Apple, which waits for the upload.
-
-A release does not repeat the checks: it waits for the ones on `main`. When GitHub has no
-machine with a Mac for 15 minutes, it gives up on a job. Run the failed jobs again, those on
-`main` first; what already worked is kept.
-
-While Apple still reviews one version, it refuses the next: run the failed job again once
-the review is over. Screenshots and the other texts are changed by hand, from
-[android/play/listing.md](android/play/listing.md) and
-[ios/appstore/listing.md](ios/appstore/listing.md).
-
-Google Play needs the app to exist in the Play Console, with a first bundle uploaded there
-by hand: `play-bundle`, on the page of any release run. `PLAY_TRACK`, a variable of the
-environment, names another track than `production`, such as `alpha` for the closed test.
-
-The environment holds these secrets:
-
-| Secret | What it is |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | A PKCS12 keystore with one key. Every release must use the same one, or phones refuse the update. |
-| `ANDROID_KEYSTORE_PASSWORD` | Its password. |
-| `MAC_CERTIFICATE_BASE64` | A "Developer ID Application" certificate with its key, exported as `.p12`. |
-| `MAC_CERTIFICATE_PASSWORD` | The password chosen while exporting it. |
-| `NOTARY_KEY_BASE64` | An App Store Connect API team key (`.p8`) with the Developer role. |
-| `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` | Its two identifiers, shown next to it in App Store Connect. |
-| `PLAY_SERVICE_ACCOUNT_JSON` | The JSON key of a Google Cloud service account, invited in the Play Console with the right to release this app. Its project needs the Google Play Android Developer API turned on. |
-| `IOS_CERTIFICATE_BASE64` | An "Apple Distribution" certificate with its key, exported as `.p12`. It lasts a year. |
-| `IOS_CERTIFICATE_PASSWORD` | The password chosen while exporting it. |
-| `APP_STORE_KEY` | An App Store Connect API team key with the App Manager role. |
-| `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID` | Its two identifiers. |
-
-The secrets named `_BASE64` are files stored as one line of text: `base64 -i file | pbcopy`.
-The Google key and `APP_STORE_KEY` are stored as they are.
+[RELEASING.md](RELEASING.md) says how a version gets to people.
 
 ## License
 

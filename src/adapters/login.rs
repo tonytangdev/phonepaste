@@ -1,4 +1,4 @@
-//! Starting the agent when the person logs in. macOS only so far: it starts
+//! Starting the agent when the person logs in. On a Mac, which starts
 //! whatever the property lists in `~/Library/LaunchAgents` describe.
 
 use std::path::PathBuf;
@@ -9,17 +9,16 @@ const LABEL: &str = "io.github.tonytangdev.phonepaste.desktop";
 /// Not from a disk image, nor from where macOS runs an app that was opened in
 /// the folder it was downloaded to: neither is there after a restart.
 pub(crate) fn is_possible() -> bool {
-    cfg!(target_os = "macos")
-        && env::current_exe().is_ok_and(|program| {
-            !program.starts_with("/Volumes")
-                && !program
-                    .components()
-                    .any(|c| c.as_os_str() == "AppTranslocation")
-        })
+    env::current_exe().is_ok_and(|program| {
+        !program.starts_with("/Volumes")
+            && !program
+                .components()
+                .any(|c| c.as_os_str() == "AppTranslocation")
+    })
 }
 
 pub(crate) fn is_on() -> bool {
-    cfg!(target_os = "macos") && description().is_ok_and(|file| file.exists())
+    description().is_ok_and(|file| file.exists())
 }
 
 pub(crate) fn set(on: bool) -> io::Result<()> {

@@ -21,8 +21,22 @@ pub(super) fn is_sure(question: &str, consequence: &str, yes: &str) -> bool {
         .is_ok_and(|status| status.success())
 }
 
-/// Only a Mac can pair so far, so elsewhere there is nothing to lose yet.
-#[cfg(not(target_os = "macos"))]
+/// Blocks until the person answers. Anything but a clear yes is a no.
+#[cfg(windows)]
+pub(super) fn is_sure(question: &str, consequence: &str, _yes: &str) -> bool {
+    use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
+
+    let answer = MessageDialog::new()
+        .set_level(MessageLevel::Warning)
+        .set_title("PhonePaste")
+        .set_description(format!("{question}\n\n{consequence}"))
+        .set_buttons(MessageButtons::OkCancel)
+        .show();
+    answer == MessageDialogResult::Ok
+}
+
+/// Only a Mac and Windows can pair so far, so elsewhere there is nothing to lose yet.
+#[cfg(not(any(target_os = "macos", windows)))]
 pub(super) const fn is_sure(_question: &str, _consequence: &str, _yes: &str) -> bool {
     true
 }

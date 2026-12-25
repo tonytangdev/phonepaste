@@ -63,6 +63,27 @@ pub(crate) fn identity() -> io::Result<Identity> {
     })
 }
 
+/// Where the window keeps its files. On a Mac it needs none.
+#[cfg(any(target_os = "macos", windows))]
+pub(crate) fn for_the_window() -> Option<PathBuf> {
+    // Left to itself, Windows puts them next to the program.
+    cfg!(windows)
+        .then(|| folder().ok().map(|folder| folder.join("window")))
+        .flatten()
+}
+
+/// Held for as long as the agent runs. None when another one holds it: macOS
+/// starts an app only once by itself, Windows does not.
+#[cfg(windows)]
+pub(crate) fn only_agent() -> io::Result<Option<fs::File>> {
+    let file = fs::File::create(folder()?.join("running"))?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(fs::TryLockError::WouldBlock) => Ok(None),
+        Err(fs::TryLockError::Error(reason)) => Err(reason),
+    }
+}
+
 fn folder() -> io::Result<PathBuf> {
     let home = env::home_dir().ok_or(io::ErrorKind::NotFound)?;
     let folder = home.join(if cfg!(target_os = "macos") {

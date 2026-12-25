@@ -4,10 +4,10 @@ use phonepaste::Adding;
 use tao::dpi::LogicalSize;
 use tao::event_loop::EventLoopWindowTarget;
 use tao::window::WindowBuilder;
-use wry::{WebView, WebViewBuilder};
+use wry::{WebContext, WebView, WebViewBuilder};
 
 use super::view::Pressed;
-use super::{hotkey, login};
+use super::{hotkey, login, storage};
 
 /// The page lays its blocks out for exactly this.
 const SIZE: LogicalSize<f64> = LogicalSize::new(840.0, 520.0);
@@ -52,12 +52,16 @@ impl Window {
             .ok()?;
         let [head, style, middle, body, script] = PAGE;
         let body = body.replace("<!-- qr -->", QR);
-        let page = WebViewBuilder::new()
+        let mut files = WebContext::new(storage::for_the_window());
+        let page = WebViewBuilder::new_with_web_context(&mut files)
             .with_html(format!(
                 "{head}{style}{middle}{body}<script>{script}</script></html>"
             ))
             .with_incognito(true)
-            .with_navigation_handler(|to| to == "about:blank")
+            // Windows hands our own page over as the first kind, a Mac as the second.
+            .with_navigation_handler(|to| {
+                (cfg!(windows) && to.starts_with("data:text/html")) || to == "about:blank"
+            })
             .with_ipc_handler(move |said| {
                 if let Some(what) = Pressed::from_page(said.body()) {
                     pressed(what);
@@ -66,6 +70,12 @@ impl Window {
             .build(&window)
             .map_err(|reason| eprintln!("phonepaste: could not draw the window: {reason}"))
             .ok()?;
+        #[cfg(windows)]
+        {
+            use tao::platform::windows::IconExtWindows;
+            // The one that build.rs puts in the program.
+            window.set_window_icon(tao::window::Icon::from_resource(1, None).ok());
+        }
         window.set_focus();
         Some(Self {
             page,
@@ -147,6 +157,7 @@ impl Window {
             ("address", &address),
             ("hotkey", &keys),
             ("login", login),
+            ("windows", if cfg!(windows) { "yes" } else { "" }),
         ]
         .map(|(name, text)| format!("{name}:\"{}\"", escaped(text)));
         format!("show({{{}}})", parts.join(","))

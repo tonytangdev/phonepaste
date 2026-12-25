@@ -38,6 +38,15 @@ pub(crate) enum News {
 /// Never returns once it runs: the operating system delivers menus and hotkeys
 /// to the main thread's event loop, which this becomes.
 pub(crate) fn run(options: Options) -> Result<(), String> {
+    #[cfg(windows)]
+    let _only_agent = {
+        let claimed = super::storage::only_agent();
+        let Some(only) = claimed.map_err(|e| format!("could not start: {e}"))? else {
+            let message = "PhonePaste is already running. Its icon is in the taskbar corner.";
+            return super::notifications::show(message, phonepaste::Sound::Silent);
+        };
+        only
+    };
     #[cfg_attr(
         not(target_os = "macos"),
         expect(

@@ -50,7 +50,7 @@ pub(super) fn offer(message: &str, button: &str) -> Result<bool, String> {
 }
 
 /// Only said, since nothing is ever offered yet where there is no release.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 pub(super) fn offer(message: &str, _button: &str) -> Result<bool, String> {
     show(message, Sound::Silent).map(|()| false)
 }
@@ -76,8 +76,8 @@ fn show_without_an_app(message: &str) -> Result<(), String> {
     }
 }
 
-/// The sound is only on a Mac so far: the agent has not been run elsewhere.
-#[cfg(not(target_os = "macos"))]
+/// The sound is only on a Mac and Windows so far: the agent has not been run elsewhere.
+#[cfg(not(any(target_os = "macos", windows)))]
 pub(super) fn show(message: &str, _sound: Sound) -> Result<(), String> {
     notify_rust::Notification::new()
         .summary("PhonePaste")
@@ -85,4 +85,46 @@ pub(super) fn show(message: &str, _sound: Sound) -> Result<(), String> {
         .show()
         .map(|_| ())
         .map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+pub(super) fn show(message: &str, sound: Sound) -> Result<(), String> {
+    let mut notification = titled(message);
+    if sound == Sound::Arrival {
+        notification.sound_name("Default");
+    }
+    notification.show().map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Blocks until the person answers or it goes away. Whether it was a yes.
+#[cfg(windows)]
+pub(super) fn offer(message: &str, button: &str) -> Result<bool, String> {
+    use notify_rust::NotificationResponse;
+
+    let shown = titled(message)
+        .action(button, button)
+        .show()
+        .map_err(|e| e.to_string())?;
+    let mut is_yes = false;
+    shown
+        .wait_for_response(|answer: &NotificationResponse| {
+            is_yes = matches!(
+                answer,
+                NotificationResponse::Default | NotificationResponse::Action(_)
+            );
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(is_yes)
+}
+
+/// Windows shows nothing for an app that it does not know, so only an installed
+/// one goes by its own name: packaging/windows/PhonePaste.iss makes it known.
+#[cfg(windows)]
+fn titled(message: &str) -> notify_rust::Notification {
+    let mut notification = notify_rust::Notification::new();
+    notification.summary("PhonePaste").body(message);
+    if super::releases::running().is_some() {
+        notification.app_id("io.github.tonytangdev.phonepaste.desktop");
+    }
+    notification
 }
