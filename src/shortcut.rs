@@ -2,6 +2,7 @@
 
 use std::fmt;
 use std::ops::RangeInclusive;
+use std::time::{Duration, Instant};
 
 use crate::{Devices, Fingerprint, PairedDevice};
 
@@ -23,6 +24,28 @@ impl fmt::Display for Shortcut {
             Self::Usual => f.write_str("V"),
             Self::Number(number) => number.fmt(f),
         }
+    }
+}
+
+/// Longer than one press takes to come in twice, shorter than pressing again.
+const ONE_PRESS: Duration = Duration::from_millis(500);
+
+/// Tells a press from its echo. The menu shows the same keys as the hotkeys, so
+/// while it is open both can hear one press, and a link would arrive twice.
+#[derive(Debug, Default)]
+pub struct Presses {
+    last: Option<(Fingerprint, Instant)>,
+}
+
+impl Presses {
+    pub fn is_new(&mut self, to: Fingerprint, now: Instant) -> bool {
+        let is_echo = self.last.is_some_and(|(device, then)| {
+            device == to && now.saturating_duration_since(then) < ONE_PRESS
+        });
+        if !is_echo {
+            self.last = Some((to, now));
+        }
+        !is_echo
     }
 }
 

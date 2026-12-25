@@ -81,7 +81,7 @@ fn a_newer_version_is_offered_once_and_then_waits_in_the_menu() {
     assert!(is_offered(&first, "0.10.0"), "{first:?}");
     assert_eq!(second, Next::Nothing);
     assert!(restarted.about().is_waiting);
-    let action = restarted.about().action.unwrap();
+    let action = restarted.about().action;
     assert!(action.contains("0.10.0"), "{action}");
 }
 
@@ -148,7 +148,7 @@ fn choosing_the_update_installs_that_version_and_restarts() {
 
     assert_eq!(next, Next::Restart);
     assert_eq!(*releases.installed.lock().unwrap(), [version("0.10.0")]);
-    assert_eq!(updates.about().action, None, "nothing to choose any more");
+    assert!(updates.about().is_busy, "nothing to choose any more");
 }
 
 #[test]
@@ -175,7 +175,8 @@ fn an_update_that_failed_is_explained_and_can_be_tried_again() {
             "{reason:?}"
         );
         assert_eq!(desktop.actions(), done, "{reason:?}");
-        assert!(updates.about().is_waiting, "{reason:?}");
+        let about = updates.about();
+        assert!(about.is_waiting && !about.is_busy, "{reason:?}");
     }
 }
 

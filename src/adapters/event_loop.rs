@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
-use phonepaste::{Options, Shortcut};
+use phonepaste::{Fingerprint, Options, Shortcut};
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 
@@ -26,6 +26,8 @@ pub(crate) enum News {
     NotReceiving(String),
     Chosen(Choice),
     HotkeyPressed(Shortcut),
+    /// The person is sure that this device has to go.
+    Remove(Fingerprint),
     ToCompare(Question),
     Pressed(Pressed),
     UpdatesChanged,

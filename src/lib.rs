@@ -18,7 +18,7 @@ mod updating;
 mod wifi;
 
 pub use adding::Adding;
-pub use devices::{Devices, LISTENING_HEADER, Memory, PairedDevice};
+pub use devices::{Devices, LISTENING_HEADER, Memory, Obstacle, PairedDevice};
 pub use identity::Fingerprint;
 pub use options::Options;
 pub use outbox::Outbox;
@@ -27,7 +27,7 @@ pub use pairing::{Me, Pairing, Person};
 pub use receiving::serve;
 pub use receiving_paired::serve_devices;
 pub use releases::{NotInstalled, RELEASES, Releases, Version};
-pub use shortcut::Shortcut;
+pub use shortcut::{Presses, Shortcut};
 pub use starting::Ready;
 pub use tailnet::TAILSCALE_HEADER;
 pub use updating::{AboutUpdates, Next, Updates};

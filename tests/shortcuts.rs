@@ -12,7 +12,9 @@ mod common;
 use common::computer::{Computer, StandInMemory};
 use common::device;
 
-use phonepaste::{Devices, Memory, PairedDevice};
+use std::time::{Duration, Instant};
+
+use phonepaste::{Devices, Memory, PairedDevice, Presses};
 
 fn paired_with(names: &[&str]) -> Computer {
     let computer = Computer::new();
@@ -118,4 +120,32 @@ fn devices_that_can_receive_come_first_when_numbers_are_given_out() {
     let devices = Devices::recall(Box::new(memory));
 
     assert_eq!(keys(&devices), ["V my-phone", "2 tablet", "1 my-phone"]);
+}
+
+#[test]
+fn one_press_that_comes_in_twice_sends_once_and_pressing_again_sends_again() {
+    let [phone, tablet] = ["my-phone", "tablet"].map(|name| device(name).fingerprint);
+    let (mut presses, now) = (Presses::default(), Instant::now());
+
+    assert!(presses.is_new(phone, now));
+    assert!(!presses.is_new(phone, now + Duration::from_millis(50)));
+    assert!(presses.is_new(tablet, now + Duration::from_millis(100)));
+    assert!(presses.is_new(phone, now + Duration::from_secs(1)));
+}
+
+#[test]
+fn the_menu_offers_to_send_only_where_something_can_arrive() {
+    let not_listening = PairedDevice {
+        listening_off: true,
+        ..device("tablet")
+    };
+    let only_sends = PairedDevice {
+        identifier: None,
+        ..device("other-phone")
+    };
+
+    assert_eq!(device("my-phone").obstacle(), None);
+    for blocked in [not_listening, only_sends] {
+        assert!(blocked.obstacle().is_some(), "{}", blocked.name);
+    }
 }
