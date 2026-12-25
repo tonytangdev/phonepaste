@@ -18,7 +18,7 @@ struct ArrivedView: View {
                 done()
             }
             .buttonStyle(.block)
-            Button("Not now", action: done).buttonStyle(.quiet)
+            Button("Not now", action: done).buttonStyle(.quiet).frame(maxWidth: .infinity)
         } else {
             Button("Done", action: done).buttonStyle(.block)
         }

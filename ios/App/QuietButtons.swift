@@ -6,21 +6,15 @@ struct QuietButtons<Content: View>: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack {
-                Group(subviews: content) { buttons in
-                    ForEach(buttons) { button in
-                        button
-                        if button.id != buttons.last?.id { Spacer() }
-                    }
-                }
-            }
-            VStack(alignment: .leading) { content }
+            HStack(spacing: 10) { content }
+            VStack(spacing: 10) { content }
         }
+        .frame(maxWidth: .infinity)
         .buttonStyle(.quiet)
     }
 }
 
-/// Starts an email, or tells the address on a device that has no app for it.
+/// Small, under everything else. Starts an email, or tells the address on a device that has no app for it.
 struct FeedbackButton: View {
     private static let address = "phonepaste@tonytang.dev"
     private static let email = URL(string: "mailto:\(address)?subject=PhonePaste%20feedback%20%28iPhone%20or%20iPad%29")
@@ -33,6 +27,13 @@ struct FeedbackButton: View {
             guard let email = Self.email else { return }
             openURL(email) { isWithoutEmail = !$0 }
         }
+        .font(.footnote)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 44)
+        .contentShape(.rect)
+        .hoverEffect()
+        .frame(maxWidth: .infinity)
         // Not in place of the button: the row would change its layout, and forget this.
         .alert("No email app here", isPresented: $isWithoutEmail) {
             Button("Copy the address") { UIPasteboard.general.string = Self.address }

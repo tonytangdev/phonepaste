@@ -71,7 +71,7 @@ internal fun LookingScreen(
                 }
                 if (onCancel != null) QuietButton(stringResource(R.string.pair_cancel), onCancel)
             }
-            if (!isTyping) AboutButtons()
+            if (!isTyping) AboutLinks()
         },
     )
 }

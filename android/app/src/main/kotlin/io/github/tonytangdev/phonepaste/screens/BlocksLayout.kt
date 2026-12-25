@@ -3,8 +3,11 @@ package io.github.tonytangdev.phonepaste.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -96,7 +99,7 @@ private fun Density.middleOf(place: ParcelPlace, blocks: Blocks, room: Room, gap
         ParcelPlace.LEAVING ->
             Offset(
                 blocks.deviceAt.x + blocks.device.width / 2f,
-                blocks.deviceAt.y + blocks.device.height * AT_THE_BUTTON,
+                blocks.deviceAt.y + startOn(blocks.device),
             )
 
         ParcelPlace.AT_THE_COMPUTER -> beforeDevice(InTheComputer.toPx() * room.scale)
@@ -109,7 +112,19 @@ private fun Density.middleOf(place: ParcelPlace, blocks: Blocks, room: Room, gap
 
 private val CodeMargin = 24.dp
 
-/** How far down the device the button is, which is what the paper comes out of. */
-private const val AT_THE_BUTTON = 0.29f
+/** How far down a block the paper starts. Layouts pass this on to what they are in. */
+private val ParcelStart = HorizontalAlignmentLine(::minOf)
+
+/** The paper comes out of this, which is what the person tapped. */
+internal fun Modifier.parcelStartsHere() = layout { measurable, constraints ->
+    val button = measurable.measure(constraints)
+    layout(button.width, button.height, mapOf(ParcelStart to button.height / 2)) { button.place(0, 0) }
+}
+
+private fun startOn(device: Placeable): Float =
+    device[ParcelStart].takeIf { it != AlignmentLine.Unspecified }?.toFloat() ?: device.height * WITHOUT_A_BUTTON
+
+/** How far down it starts on the card, which has nothing to tap while it sends. */
+private const val WITHOUT_A_BUTTON = 0.37f
 private val InTheSocket = 8.dp
 private val InTheComputer = 64.dp

@@ -1,49 +1,34 @@
 package io.github.tonytangdev.phonepaste.screens
 
-import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import io.github.tonytangdev.phonepaste.R
 
 /** The main thing to do on a block. */
 @Composable
@@ -69,78 +54,28 @@ internal fun BlockButton(
     Words(label, aloud, Size.BUTTON, color = OnButton, align = TextAlign.Center)
 }
 
-/** Something that stays on or off. The whole line can be tapped. */
-@Composable
-internal fun BlockSwitch(label: String, isOn: Boolean, onSwitch: (Boolean) -> Unit) = Row(
-    Modifier
-        .fillMaxWidth()
-        .clip(RoundedCornerShape(8.dp))
-        .toggleable(isOn, role = Role.Switch, onValueChange = onSwitch)
-        .heightIn(min = 48.dp),
-    horizontalArrangement = Arrangement.spacedBy(16.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Words(label, Modifier.weight(1f), Size.BUTTON)
-    val scale = LocalRoom.current.scale
-    val track = Modifier.size(52.dp * scale, 32.dp * scale).clip(CircleShape)
-    Box(
-        // Filled or only outlined, so that it does not take telling two blues apart.
-        (if (isOn) track.background(Color.White) else track.border(2.dp * scale, Color.White, CircleShape))
-            .padding(6.dp * scale),
-        contentAlignment = if (isOn) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Box(Modifier.size(20.dp * scale).background(if (isOn) DeviceBlock else Color.White, CircleShape))
-    }
-}
-
 /** One of the other things to do there. */
 @Composable
 internal fun QuietButton(label: String, onClick: () -> Unit) = Box(
     Modifier
-        .clip(RoundedCornerShape(8.dp))
+        .clip(CircleShape)
+        .background(OnBlock)
         .clickable(role = Role.Button, onClick = onClick)
-        .heightIn(min = 48.dp),
+        .heightIn(min = 48.dp)
+        .padding(horizontal = 20.dp, vertical = 12.dp),
     contentAlignment = Alignment.Center,
 ) {
-    Words(label, size = Size.LINK, style = TextStyle(textDecoration = TextDecoration.Underline))
+    Words(label, size = Size.LINK)
 }
 
 /** Quiet buttons in a row, which go under each other when large text does not fit beside. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun QuietButtons(content: @Composable () -> Unit) =
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
-
-/** Google Play wants the privacy policy within reach inside the app too. */
-@Composable
-internal fun AboutButtons() = QuietButtons {
-    val privacy = stringResource(R.string.privacy_address)
-    LinkButton(stringResource(R.string.privacy), link = privacy, address = privacy)
-    val feedback = stringResource(R.string.feedback_address)
-    val subject = Uri.encode(stringResource(R.string.feedback_subject))
-    LinkButton(stringResource(R.string.feedback), link = "mailto:$feedback?subject=$subject", address = feedback)
-}
-
-/** Opens [link], or makes way for [address] on a phone that has no app for it. */
-@Composable
-private fun LinkButton(label: String, link: String, address: String) {
-    val apps = LocalUriHandler.current
-    var isOpenable by remember { mutableStateOf(true) }
-    if (isOpenable) {
-        QuietButton(label) {
-            isOpenable = try {
-                apps.openUri(link)
-                true
-            } catch (_: IllegalArgumentException) {
-                false
-            }
-        }
-    } else {
-        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-            SelectionContainer { Words(address, size = Size.LINK) }
-        }
-    }
-}
+internal fun QuietButtons(content: @Composable () -> Unit) = FlowRow(
+    Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+) { content() }
 
 @Composable
 internal fun AddressField(typed: String, hint: String, onType: (String) -> Unit, onDone: () -> Unit) = BasicTextField(

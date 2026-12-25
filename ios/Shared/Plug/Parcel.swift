@@ -47,6 +47,18 @@ struct ParcelSlot: View {
     }
 }
 
+extension EnvironmentValues {
+    /// How much larger everything on the blocks is drawn.
+    @Entry var blockScale: CGFloat = 1
+}
+
+/// Laid over what the person tapped, for the paper to come out of.
+struct ParcelStart: View {
+    @Environment(\.blockScale) private var scale
+
+    var body: some View { ParcelSlot(scale: scale) }
+}
+
 struct ParcelSpot: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
 

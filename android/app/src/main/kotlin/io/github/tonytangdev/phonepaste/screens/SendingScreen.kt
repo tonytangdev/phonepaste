@@ -56,10 +56,9 @@ internal fun SendingScreen(
         parcel = parcelNow(isSending, delivery),
         computer = { ComputerAfter(computer, delivery) },
         device = {
-            Controls(isSending, delivery, isListening, onSendClipboard, onReplace)
-            BlockSwitch(stringResource(R.string.listen), isListening, onListen)
-            Others(onTest, onReplace)
-            AboutButtons()
+            Controls(isSending, delivery, onSendClipboard, onReplace)
+            Others(isListening, onListen, onTest, onReplace)
+            AboutLinks()
         },
     )
 }
@@ -68,7 +67,6 @@ internal fun SendingScreen(
 private fun ColumnScope.Controls(
     isSending: Boolean,
     delivery: Delivery?,
-    isListening: Boolean,
     onSendClipboard: () -> Unit,
     onReplace: () -> Unit,
 ) {
@@ -86,8 +84,7 @@ private fun ColumnScope.Controls(
         Box(middle.widthIn(max = 420.dp), contentAlignment = Alignment.TopCenter) {
             // Keeps its place while sending, so that nothing jumps.
             val usage = if (isSending) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
-            val words = if (isListening) R.string.paired_usage else R.string.paired_usage_not_listening
-            Words(stringResource(words), usage, align = TextAlign.Center)
+            Words(stringResource(R.string.paired_usage), usage, align = TextAlign.Center)
             if (isSending) Words(stringResource(R.string.sending), size = Size.BUTTON)
         }
     }
@@ -97,13 +94,18 @@ private fun ColumnScope.Controls(
 @Composable
 private fun SendClipboard(modifier: Modifier, onClick: () -> Unit) = BlockButton(
     stringResource(R.string.send_clipboard),
-    modifier.widthIn(max = 300.dp),
+    modifier.widthIn(max = 300.dp).parcelStartsHere(),
     isRound = true,
     onClick = onClick,
 )
 
 @Composable
-private fun Others(onTest: () -> Unit, onReplace: () -> Unit) = QuietButtons {
-    QuietButton(stringResource(R.string.paired_test), onTest)
-    QuietButton(stringResource(R.string.paired_replace), onReplace)
-}
+private fun Others(isListening: Boolean, onListen: (Boolean) -> Unit, onTest: () -> Unit, onReplace: () -> Unit) =
+    Panel {
+        val meaning = if (isListening) R.string.listen_on else R.string.listen_off
+        PanelSwitch(stringResource(R.string.listen), stringResource(meaning), isListening, onListen)
+        PanelLine()
+        PanelButton(stringResource(R.string.paired_test), onClick = onTest)
+        PanelLine()
+        PanelButton(stringResource(R.string.paired_replace), leadsOn = true, onClick = onReplace)
+    }

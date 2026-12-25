@@ -21,6 +21,9 @@ internal class Palette(val ground: Color, val ink: Color, val quietInk: Color, v
 // The same by day and by night.
 internal val DeviceBlock = Color(0xFF2A62DD)
 internal val WrongComputer = Color(0xFFA3262A)
+
+/** Behind what is grouped on the device. Darker, since white text has to stay readable on it. */
+internal val OnBlock = Color.Black.copy(alpha = 0.16f)
 internal val OnButton = Color(0xFF1B4FC4)
 internal val OnField = Color(0xFF131C33)
 
@@ -72,6 +75,7 @@ internal enum class Size(val sp: Float, val weight: FontWeight) {
     BODY(17f, FontWeight.Normal),
     BUTTON(17f, FontWeight.SemiBold),
     LINK(15f, FontWeight.SemiBold),
+    NOTE(14f, FontWeight.Normal),
 }
 
 @Composable

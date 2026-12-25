@@ -23,10 +23,14 @@ struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .underline()
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
             .frame(minHeight: 44)
-            .contentShape(.rect)
+            .background(Color.onBlock, in: .capsule)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(.capsule)
+            .contentShape(.hoverEffect, .capsule)
             .hoverEffect()
     }
 }

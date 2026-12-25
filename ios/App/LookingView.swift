@@ -39,10 +39,10 @@ struct LookingView: View {
                     Button("Back") { typed = nil }
                 } else {
                     Button("It’s not showing up") { typed = "" }
-                    FeedbackButton()
                 }
                 if let cancel { Button("Cancel", action: cancel) }
             }
+            if !isTyping { FeedbackButton() }
         }
     }
 

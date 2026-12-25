@@ -7,6 +7,8 @@ extension Color {
     static let computerBlock = Color(light: 0x1A2747, dark: 0x2A3A63)
     static let deviceBlock = Color(light: 0x2A62DD, dark: 0x2A62DD)
     static let wrongComputer = Color(light: 0xA3262A, dark: 0xA3262A)
+    /// Behind what is grouped on the device. Darker, since white text has to stay readable on it.
+    static let onBlock = Color.black.opacity(0.16)
     static let onButton = Color(light: 0x1B4FC4, dark: 0x1B4FC4)
     static let onField = Color(light: 0x131C33, dark: 0x131C33)
 

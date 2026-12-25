@@ -81,17 +81,18 @@ struct SendingScreen: View {
                 .frame(maxWidth: .infinity)
         }
         Spacer(minLength: 12)
-        QuietButtons {
-            Button("Send a test") { deliver { "Hello from PhonePaste" } }
-            FeedbackButton()
-            Button("Change computer", action: replace)
+        Panel {
+            Button("Send a test") { deliver { "Hello from PhonePaste" } }.buttonStyle(PanelButtonStyle())
+            Button("Change computer", action: replace).buttonStyle(PanelButtonStyle(leadsOn: true))
         }
+        FeedbackButton()
     }
 
     private var paste: some View {
         PasteControl { items in deliver { await whatToSend(from: items) } }
             .frame(maxWidth: 300)
             .frame(height: PasteControl.height)
+            .overlay { if parcel == .leaving { ParcelStart() } }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
     }

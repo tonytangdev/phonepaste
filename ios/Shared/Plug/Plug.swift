@@ -32,6 +32,7 @@ struct Plug<Computer: View, Device: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .dynamicTypeSize(room.textSize(textSize))
+            .environment(\.blockScale, room.scale)
         }
         .background(Color.ground.ignoresSafeArea())
         .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2), value: fit)
@@ -120,7 +121,7 @@ struct Plug<Computer: View, Device: View>: View {
         .overlay {
             if parcel == .leaving {
                 GeometryReader { block in
-                    // Where the button is, which is what the paper comes out of.
+                    // For the share sheet, where nothing was tapped: `ParcelStart` goes before it.
                     ParcelSlot(scale: room.scale).position(x: block.size.width / 2, y: block.size.height * 0.44)
                 }
             }
