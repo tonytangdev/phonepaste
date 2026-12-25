@@ -5,7 +5,7 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 
-/** Where paired devices are when they are not on the same Wi-Fi, if they have Tailscale. */
+/** Where this phone and one paired computer are when not on the same Wi-Fi, if they have Tailscale. */
 interface Tailnet {
     /** Where the computer last said it is; null if it never did. */
     var computersAddress: InetSocketAddress?

@@ -3,8 +3,9 @@ package io.github.tonytangdev.phonepaste
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentHashMap
 
-/** Where the computer is on the network. */
+/** Where one paired computer is on the network. */
 interface Neighbourhood : Tailnet {
     /** Whether there is a local network to look on, rather than mobile data only. */
     val isOnLocalNetwork: Boolean
@@ -44,7 +45,7 @@ fun sendToComputer(
     }
 }
 
-private val telling = Any()
+private val telling = ConcurrentHashMap<Fingerprint, Any>()
 
 /**
  * Tells [computer] whether this phone listens, so that it sends nothing for nothing.
@@ -52,7 +53,8 @@ private val telling = Any()
  */
 fun tellWhetherListening(computer: PairedComputer, encryption: Encryption, neighbourhood: Neighbourhood) {
     // One at a time, each saying what is so by then: the last choice has to arrive last.
-    synchronized(telling) {
+    // A computer that is off only holds up what it is told itself.
+    synchronized(telling.computeIfAbsent(computer.fingerprint) { Any() }) {
         Parcel(computer, "/listening", "", encryption, neighbourhood).deliverByAnyRoute()
     }
 }

@@ -59,7 +59,7 @@ internal fun parcelNow(isSending: Boolean, delivery: Delivery?): ParcelPlace? {
 
 /** What the computer's block says: its name, or what became of what it was sent. */
 @Composable
-internal fun ComputerAfter(computer: String, delivery: Delivery?) = AnimatedContent(
+internal fun ComputerAfter(computer: String, delivery: Delivery?, isOneOfSeveral: Boolean) = AnimatedContent(
     targetState = delivery,
     // Text that fades over other text cannot be read. This also gives the
     // paper time to get there before the computer says so.
@@ -75,8 +75,12 @@ internal fun ComputerAfter(computer: String, delivery: Delivery?) = AnimatedCont
             Words(shown.title, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Size.TITLE)
             Words(computer)
         } else {
-            val isWrong = lookAfter(shown) == ComputerLook.WRONG
-            Words(stringResource(if (isWrong) R.string.not_your_computer else R.string.paired_with))
+            val label = when {
+                lookAfter(shown) == ComputerLook.WRONG -> R.string.not_your_computer
+                isOneOfSeveral -> R.string.sends_to
+                else -> R.string.paired_with
+            }
+            Words(stringResource(label))
             Words(computer, size = Size.NAME)
         }
     }

@@ -14,7 +14,7 @@ public struct Fingerprint: Hashable, Sendable {
     public var hex: String { hexFrom(bytes) }
 }
 
-/// The computer this device is paired with. Its name is for showing only.
+/// A computer this device is paired with. Its name is for showing only.
 public struct PairedComputer: Equatable, Sendable {
     public let fingerprint: Fingerprint
     public let name: String

@@ -42,23 +42,45 @@
 
     <!-- Sending. -->
     <string name="paired_with">Paired with</string>
+    <string name="sends_to">Sends to</string>
+    <string name="send_there_instead">Send to %1$s instead</string>
     <string name="not_your_computer">Not your computer</string>
     <string name="your_computer">Your computer</string>
     <string name="send_clipboard">Send the clipboard</string>
     <string name="paired_usage">Or share a link or text from any app and pick PhonePaste.</string>
-    <string name="listen">Listen for your computer</string>
-    <string name="listen_on">What it sends arrives here</string>
-    <string name="listen_off">It cannot send anything here</string>
+    <plurals name="listen">
+        <item quantity="one">Listen for your computer</item>
+        <item quantity="other">Listen for your computers</item>
+    </plurals>
+    <plurals name="listen_on">
+        <item quantity="one">What it sends arrives here</item>
+        <item quantity="other">What they send arrives here</item>
+    </plurals>
+    <plurals name="listen_off">
+        <item quantity="one">It cannot send anything here</item>
+        <item quantity="other">They cannot send anything here</item>
+    </plurals>
     <string name="paired_test">Send a test</string>
-    <string name="paired_replace">Change computer</string>
+    <string name="paired_add">Add a computer</string>
+    <string name="paired_remove">Remove %1$s</string>
     <string name="pair_again">Pair again</string>
     <string name="done">Done</string>
+
+    <!-- Choosing a computer in the share sheet. -->
+    <string name="which_computer">Which computer?</string>
+    <string name="send_to">Send to %1$s</string>
+
+    <!-- Removing a computer. -->
+    <string name="remove_question">Remove %1$s?</string>
+    <string name="remove_meaning">This phone and %1$s can no longer send to each other. To undo it, you pair them again.</string>
+    <string name="remove">Remove</string>
+    <string name="keep">Keep</string>
     <string name="sending">Sending…</string>
 
     <!-- Notifications. -->
     <string name="channel_listening">Listening</string>
     <string name="listening_for_your_computer">Listening for your computer</string>
     <string name="from_your_computer">From your computer</string>
-    <string name="copied_from_your_computer">Copied from your computer</string>
-    <string name="link_from_your_computer">Link from your computer</string>
+    <string name="copied_from">Copied from %1$s</string>
+    <string name="link_from">Link from %1$s</string>
 </resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a computer in the share sheet accepts, and who sends it there: see ShareSheetService.kt. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="io.github.tonytangdev.phonepaste.SendActivity">
+        <data android:mimeType="text/plain" />
+        <category android:name="io.github.tonytangdev.phonepaste.category.COMPUTER" />
+    </share-target>
+</shortcuts>

@@ -29,6 +29,7 @@ Description:
 > FROM THE IPHONE OR IPAD
 > • Share a link or text from any app and pick PhonePaste
 > • Tap Paste in the app to send the clipboard
+> • Pair several Macs, and pick one each time you share
 >
 > FROM THE MAC
 > • One shortcut sends the Mac's clipboard to your iPhone or iPad

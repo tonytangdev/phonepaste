@@ -14,7 +14,7 @@ data class Fingerprint(val hex: String) {
     }
 }
 
-/** The computer this phone is paired with. [name] is for showing only. */
+/** A computer this phone is paired with. [name] is for showing only. */
 data class PairedComputer(val fingerprint: Fingerprint, val name: String, val identifier: String)
 
 private const val HEX = 16

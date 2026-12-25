@@ -103,6 +103,8 @@ Tests go through the agreed seams, with real sockets on localhost:
   `PairingTests.swift`).
 - **Updating**: what the Mac app offers and does about a newer version, with a
   stand-in for the releases (`tests/updating.rs`), which needs no socket.
+- **Several computers**: which ones a phone knows, which one it sends to and what they
+  sent (`SeveralComputersTest.kt`, `SeveralComputersTests.swift`), which need no socket.
 - **Starting**: the desktop agent's command line and the address scripts reach
   (`tests/starting.rs`), which need no socket.
 
@@ -137,6 +139,7 @@ adds a device (`Adding`), in `assets/window/`. Change them together.
 - What moves starts where the person tapped, and crosses no text.
 - Both answers to the code look the same, so that neither is the one to tap
   without looking.
+- Which computer is asked on the device's block, since the paper leaves from the answer.
 - A screen has to work with the largest text, in the dark, and on a tablet both
   ways round.
 

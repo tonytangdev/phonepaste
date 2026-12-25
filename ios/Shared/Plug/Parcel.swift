@@ -109,9 +109,9 @@ struct ParcelView: View {
 
 /// Sends, and takes long enough for the person to see it.
 @MainActor
-func sendVisibly(_ content: @MainActor () async -> String) async -> Delivery {
+func sendVisibly(to computer: PairedComputer?, _ content: @MainActor () async -> String) async -> Delivery {
     let arrival = ContinuousClock.now + Journey.least
-    let delivery = await sendToComputer(content())
+    let delivery = await sendToComputer(content(), computer)
     try? await Task.sleep(until: arrival)
     return delivery
 }
