@@ -92,3 +92,5 @@ jobs:
           persist-credentials: false
       - run: xcodebuild -version && xcrun swift-format --version
       - run: make check-ios
+      - name: Build the iOS app the way a release does
+        run: make ios-archive VERSION=0.0.0 BUILD=1

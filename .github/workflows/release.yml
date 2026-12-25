@@ -12,6 +12,19 @@ jobs:
     name: Gate
     uses: ./.github/workflows/ci.yml
 
+  stores:
+    name: Choose the stores
+    runs-on: ubuntu-latest
+    outputs:
+      play: ${{ steps.choose.outputs.play }}
+      app-store: ${{ steps.choose.outputs.app-store }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: choose
+        run: sh scripts/release/stores.sh "${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
   build-android:
     name: Build the Android app
     needs: gate
@@ -55,6 +68,25 @@ jobs:
         with:
           name: unsigned-mac-app
           path: unsigned-mac-app.zip
+          if-no-files-found: error
+
+  build-ios:
+    name: Build the iOS app
+    needs: [gate, stores]
+    if: needs.stores.outputs.app-store == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # App Store Connect never accepts a build number twice; this one only grows.
+      - run: make ios-archive "VERSION=${GITHUB_REF_NAME#v}" "BUILD=$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+      # Uploading the folder itself would lose that the program may be run.
+      - run: ditto -c -k --keepParent ios/build/PhonePaste.xcarchive unsigned-ios-app.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-ios-app
+          path: unsigned-ios-app.zip
           if-no-files-found: error
 
   # Signing is apart from building, so that no build script, plugin or
@@ -179,3 +211,60 @@ jobs:
         run: >-
           gh release create "$GITHUB_REF_NAME" phonepaste.apk PhonePaste.dmg
           --verify-tag --generate-notes
+
+  # Last, because a store does not take a release back.
+  play:
+    name: Release in Google Play
+    needs: [stores, publish]
+    if: needs.stores.outputs.play == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: play-bundle
+      - name: Upload and release
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_TRACK: ${{ vars.PLAY_TRACK || 'production' }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python3 scripts/release/play_store.py phonepaste.aab "$version" "$PLAY_TRACK" \
+            "android/play/whats-new/$version.txt"
+
+  app-store:
+    name: Submit to the App Store
+    needs: build-ios
+    runs-on: macos-latest
+    environment: release
+    timeout-minutes: 90
+    env:
+      APP_STORE_KEY: ${{ secrets.APP_STORE_KEY }}
+      APP_STORE_KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+      APP_STORE_ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-ios-app
+      - name: Read the build number
+        run: |
+          ditto -x -k unsigned-ios-app.zip .
+          # From the archive: when only this job runs again, the attempt has changed.
+          build=$(plutil -extract ApplicationProperties.CFBundleVersion raw PhonePaste.xcarchive/Info.plist)
+          echo "BUILD=$build" >> "$GITHUB_ENV"
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Sign and upload
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+        run: |
+          uploaded=$(python3 scripts/release/app_store.py uploaded "$VERSION" "$BUILD")
+          [ "$uploaded" = yes ] || sh scripts/release/upload-ios.sh PhonePaste.xcarchive
+      - name: Submit for review
+        run: python3 scripts/release/app_store.py submit "$VERSION" "$BUILD" "ios/appstore/whats-new/$VERSION.txt"

@@ -1,0 +1,4 @@
+A tidier main screen:
+• Send a test and Change computer now sit together in one panel
+• Other small links are now buttons, easier to see and to tap
+• When you send the clipboard, the paper leaves from the Paste button

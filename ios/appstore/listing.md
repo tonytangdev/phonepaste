@@ -46,12 +46,8 @@ Description:
 >
 > PhonePaste is free and open source.
 
-What's New (0.11.1). Write it again for each version:
-
-> A tidier main screen:
-> • Send a test and Change computer now sit together in one panel
-> • Other small links are now buttons, easier to see and to tap
-> • When you send the clipboard, the paper leaves from the Paste button
+What's New is `whats-new/<version>.txt`, plain text, which the release submits. Like the
+rest of the listing, it never names another platform.
 
 Keywords (100 characters at most, commas without spaces):
 
@@ -60,9 +56,7 @@ Keywords (100 characters at most, commas without spaces):
 - Support URL: https://tonytang.dev/phonepaste/
 - Marketing URL: https://tonytang.dev/phonepaste/
 - Copyright: 2026 Tony Tang
-- Version: the version of the build you add, `MARKETING_VERSION` in
-  `ios/Config/PhonePaste.xcconfig`. App Store Connect refuses a build whose version
-  differs from this field.
+- Version: the release fills it in from the tag.
 
 Screenshots: the `iphone-*.png` and `ipad-*.png` beside this file, in the order of their
 numbers. Apple asks for a set for the iPhone with Dynamic Island, medium screen
