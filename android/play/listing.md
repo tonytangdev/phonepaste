@@ -41,6 +41,10 @@ Full description:
 > a permanent notification while it does. If you only send, turn that off in the app.
 > PhonePaste is open source.
 
+## What's new
+
+`whats-new/<version>.txt`, plain text, 500 characters at most. The release sends it.
+
 ## App content
 
 - **App access**: all of it is available without an account. Tell the reviewer that

@@ -1,7 +1,7 @@
 // Settings of the app and its extensions.
 
+// A release replaces both numbers: the version is its tag's.
 MARKETING_VERSION = 0.11.1
-// App Store Connect refuses a build whose number it has already seen.
 CURRENT_PROJECT_VERSION = 4
 
 SDKROOT = iphoneos

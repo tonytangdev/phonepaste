@@ -225,20 +225,30 @@ Push a version tag from `main`:
 
     git tag v0.1.0 && git push origin v0.1.0
 
-The tag becomes the version of the Android and Mac apps, and has to be three numbers: Mac
+The tag becomes the version of every app, and has to be three numbers: Mac
 apps look for `v1.2.3` and for `PhonePaste.dmg` in the latest release to update themselves. Once `make check` passes
-on it and the `release` environment is approved, both appear under Releases, signed.
+on it and the `release` environment is approved, the Mac app and the APK appear under Releases, signed.
 
-The same run keeps `play-bundle`, the signed bundle for Google Play. Download it from
-the run's page and upload it in the Play Console by hand. The texts, pictures and answers
-the Play Console asks for are in [android/play/listing.md](android/play/listing.md).
+The same run sends a phone app to its store when the tagged commit has a What's New text
+for that version:
 
-The iOS app is released by hand. Set `MARKETING_VERSION` in
-`ios/Config/PhonePaste.xcconfig` to the new version and raise `CURRENT_PROJECT_VERSION`,
-which App Store Connect never accepts twice. Choose **Product > Archive** in Xcode and
-upload the archive to App Store Connect. Then create the version there with the same
-number, add the build to it, and submit it for review. What it asks for, texts and
-screenshots included, is in [ios/appstore/listing.md](ios/appstore/listing.md).
+| Text | Where the version goes |
+|---|---|
+| `android/play/whats-new/0.1.0.txt` | Google Play, to everyone on the track |
+| `ios/appstore/whats-new/0.1.0.txt` | Apple's review, then the App Store as soon as it passes |
+
+Without the text, that store keeps the version it has, which suits a release that only
+changes the computer. GitHub asks for approval again before the Google Play job, which waits
+for the release to be published.
+
+While Apple still reviews one version, it refuses the next: run the failed job again once
+the review is over. Screenshots and the other texts are changed by hand, from
+[android/play/listing.md](android/play/listing.md) and
+[ios/appstore/listing.md](ios/appstore/listing.md).
+
+Google Play needs the app to exist in the Play Console, with a first bundle uploaded there
+by hand: `play-bundle`, on the page of any release run. `PLAY_TRACK`, a variable of the
+environment, names another track than `production`, such as `alpha` for the closed test.
 
 The environment holds these secrets:
 
@@ -250,8 +260,14 @@ The environment holds these secrets:
 | `MAC_CERTIFICATE_PASSWORD` | The password chosen while exporting it. |
 | `NOTARY_KEY_BASE64` | An App Store Connect API team key (`.p8`) with the Developer role. |
 | `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` | Its two identifiers, shown next to it in App Store Connect. |
+| `PLAY_SERVICE_ACCOUNT_JSON` | The JSON key of a Google Cloud service account, invited in the Play Console with the right to release this app. Its project needs the Google Play Android Developer API turned on. |
+| `IOS_CERTIFICATE_BASE64` | An "Apple Distribution" certificate with its key, exported as `.p12`. It lasts a year. |
+| `IOS_CERTIFICATE_PASSWORD` | The password chosen while exporting it. |
+| `APP_STORE_KEY` | An App Store Connect API team key with the App Manager role. |
+| `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID` | Its two identifiers. |
 
-The files are stored as one line of text: `base64 -i file | pbcopy`.
+The secrets named `_BASE64` are files stored as one line of text: `base64 -i file | pbcopy`.
+The Google key and `APP_STORE_KEY` are stored as they are.
 
 ## License
 
