@@ -1,0 +1,4 @@
+Use PhonePaste with several computers:
+• Pair more than one, and switch between them with one tap
+• When you share, pick which computer gets it
+• Every paired computer can send to this device
