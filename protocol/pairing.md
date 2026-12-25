@@ -39,7 +39,7 @@ next, and is still sent nothing.
 
 ## Listening or not
 
-The person can turn listening off on an Android phone. It says so to the computer
+The person can turn listening off on an Android phone. It says so to every computer
 it is paired with, so that nothing is sent for nothing, in one header:
 
     PhonePaste-Listening: off

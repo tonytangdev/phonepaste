@@ -9,16 +9,17 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.tonytangdev.phonepaste.screens.CompareScreen
 import io.github.tonytangdev.phonepaste.screens.ConnectingScreen
 import io.github.tonytangdev.phonepaste.screens.LookingScreen
+import io.github.tonytangdev.phonepaste.screens.RemovingScreen
 import io.github.tonytangdev.phonepaste.screens.SendingScreen
 import io.github.tonytangdev.phonepaste.screens.WaitingScreen
 import java.net.InetAddress
@@ -26,7 +27,7 @@ import java.net.InetSocketAddress
 import java.security.SecureRandom
 import kotlin.concurrent.thread
 
-/** The app itself: pair with a computer, and send it the clipboard. */
+/** The app itself: pair with computers, and send them the clipboard. */
 class SettingsActivity : ComponentActivity() {
     private sealed interface Stage {
         data class Looking(val problem: String? = null) : Stage
@@ -38,25 +39,45 @@ class SettingsActivity : ComponentActivity() {
         data class Waiting(val computer: String) : Stage
 
         data class Paired(
-            val computer: PairedComputer,
+            val computers: PairedComputers,
+            val usual: PairedComputer,
             val isSending: Boolean = false,
             val delivery: Delivery? = null,
         ) : Stage
+
+        data class Removing(val computer: PairedComputer) : Stage
     }
 
     private var stage by mutableStateOf<Stage>(Stage.Looking())
     private val listening = ListeningSwitch(this)
     private var typed by mutableStateOf<String?>(null)
-    private val sightings = mutableStateListOf<Sighting>()
-    private var search: AutoCloseable? = null
+    private val inSight = ComputersInSight(this)
+
+    /** The computer whose pairing no longer works, while its person pairs again. */
+    private var pairingAgain: Fingerprint? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         listening.start()
         lifecycle.addObserver(listening)
-        if (intent.action == ACTION_PAIR) lookForComputers() else goHome()
-        setContent { Screen() }
+        // Only the first time: the person may have chosen another since.
+        if (savedInstanceState == null &&
+            intent.action == ACTION_CHOOSE
+        ) {
+            Settings(this).choose(intent.getStringExtra(EXTRA_COMPUTER))
+        }
+        if (intent.action == ACTION_PAIR) {
+            pairingAgain = intent.getStringExtra(EXTRA_COMPUTER)?.let(::Fingerprint)
+            lookForComputers()
+        } else {
+            goHome()
+        }
+        setContent {
+            Screen()
+            val isAside = stage is Stage.Looking || stage is Stage.Removing
+            BackHandler(enabled = isAside && isPaired, onBack = ::goHome)
+        }
     }
 
     /** Looking may have ended while its person was setting the computer up. */
@@ -66,16 +87,16 @@ class SettingsActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        stopLooking()
+        inSight.stop()
         super.onDestroy()
     }
 
     @Composable
     private fun Screen() = when (val now = stage) {
         is Stage.Looking -> LookingScreen(
-            computers = sightings.map { it.name },
+            computers = inSight.names,
             problem = now.problem,
-            onPick = { name -> sightings.firstOrNull { it.name == name }?.let { pairWith { it.address } } },
+            onPick = { name -> inSight.addressOf(name)?.let { address -> pairWith { address } } },
             typed = typed,
             onType = { typed = it },
             onConnect = {
@@ -83,7 +104,7 @@ class SettingsActivity : ComponentActivity() {
                 if (name.isNotEmpty()) pairWith { tailnetAddress(name) { InetAddress.getAllByName(it).toList() } }
             },
             onSendLink = ::sendDownloadLink,
-            onCancel = if (Settings(this).computer == null) null else ::goHome,
+            onCancel = if (isPaired) ::goHome else null,
         )
 
         Stage.Connecting -> ConnectingScreen()
@@ -100,39 +121,61 @@ class SettingsActivity : ComponentActivity() {
 
         is Stage.Waiting -> WaitingScreen(now.computer)
 
-        is Stage.Paired -> SendingScreen(
+        is Stage.Paired -> Home(now)
+
+        is Stage.Removing -> RemovingScreen(
             computer = now.computer.name,
-            isSending = now.isSending,
-            delivery = now.delivery,
-            isListening = listening.isOn,
-            onListen = listening::turn,
-            onSendClipboard = { send(now.computer, clipboardText()) },
-            onTest = { send(now.computer, "Hello from PhonePaste") },
-            onReplace = { lookForComputers() },
+            onRemove = {
+                Settings(this).run { computers = computers.removing(now.computer) }
+                // Without any computer left there is nobody to be found by.
+                ReceiveService.start(this)
+                goHome()
+            },
+            onKeep = ::goHome,
         )
     }
 
+    @Composable
+    private fun Home(now: Stage.Paired) = SendingScreen(
+        computers = now.computers,
+        isSending = now.isSending,
+        delivery = now.delivery,
+        isListening = listening.isOn,
+        onListen = listening::turn,
+        onSendClipboard = { send(now, clipboardText()) },
+        onTest = { send(now, "Hello from PhonePaste") },
+        onChoose = { computer ->
+            Settings(this).choose(computer.fingerprint.hex)
+            goHome()
+        },
+        onAdd = { lookForComputers() },
+        onRemove = { stage = Stage.Removing(now.usual) },
+        onPairAgain = {
+            pairingAgain = now.usual.fingerprint
+            lookForComputers()
+        },
+    )
+
+    private val isPaired: Boolean
+        get() = Settings(this).computers.usual != null
+
     private fun goHome() {
-        val computer = Settings(this).computer ?: return lookForComputers()
-        stopLooking()
+        val computers = Settings(this).computers
+        pairingAgain = null
+        val usual = computers.usual ?: return lookForComputers()
+        inSight.stop()
         typed = null
-        stage = Stage.Paired(computer)
+        stage = Stage.Paired(computers, usual)
     }
 
     private fun lookForComputers(problem: String? = null) {
-        stopLooking()
-        sightings.clear()
         stage = Stage.Looking(problem)
-        search = DiscoveryService(this).look { sighting ->
-            runOnUiThread {
-                if (sighting.isAdding && sightings.none { it.name == sighting.name }) sightings += sighting
-            }
-        }
+        inSight.look()
     }
 
     /** [find] may look a name up, so it is called off the main thread. */
     private fun pairWith(find: () -> InetSocketAddress?) {
-        stopLooking()
+        inSight.stop()
         stage = Stage.Connecting
         thread {
             val address = find()
@@ -155,9 +198,10 @@ class SettingsActivity : ComponentActivity() {
     private fun follow(pairing: Pairing, step: PairingStep) {
         if (step is PairingStep.Paired) {
             Settings(this).run {
-                computer = step.computer
-                lastAddress = step.lastAddress
-                tailscaleAddress = step.tailscale
+                computers = computers.adding(step.computer, insteadOf = pairingAgain)
+                val whereabouts = whereaboutsOf(step.computer.fingerprint)
+                whereabouts.lastAddress = step.lastAddress
+                whereabouts.tailscaleAddress = step.tailscale
             }
             // Now that there is a computer, it has to be able to find this phone.
             ReceiveService.start(this)
@@ -171,30 +215,39 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    private fun send(computer: PairedComputer, content: String) {
-        stage = Stage.Paired(computer, isSending = true)
+    private fun send(from: Stage.Paired, content: String) {
+        val sending = from.copy(isSending = true, delivery = null)
+        stage = sending
         thread {
             val delivery = sendVisibly {
-                sendToComputer(computer, content, Settings(this).encryption, DiscoveryService(this))
+                sendToComputer(from.usual, content, Settings(this).encryption, DiscoveryService(this, from.usual))
             }
-            runOnUiThread { stage = Stage.Paired(computer, delivery = delivery) }
+            runOnUiThread {
+                // Not over what the person has gone on to meanwhile.
+                if (stage === sending) stage = sending.copy(isSending = false, delivery = delivery)
+            }
         }
-    }
-
-    private fun stopLooking() {
-        search?.close()
-        search = null
     }
 
     companion object {
         private const val ACTION_PAIR = "io.github.tonytangdev.phonepaste.action.PAIR"
+        private const val ACTION_CHOOSE = "io.github.tonytangdev.phonepaste.action.CHOOSE"
+        private const val EXTRA_COMPUTER = "io.github.tonytangdev.phonepaste.extra.COMPUTER"
         private const val SECRET_BYTES = 32
         private const val BETWEEN_QUESTIONS_MILLIS = 1000L
 
-        /** Opens the app where it looks for a computer, also when it has one already. */
-        fun pairIntent(context: Context): Intent = Intent(context, SettingsActivity::class.java)
-            .setAction(ACTION_PAIR)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        /** Opens the app ready to send to [computer]. */
+        fun chooseIntent(context: Context, computer: PairedComputer): Intent =
+            Intent(context, SettingsActivity::class.java)
+                .setAction(ACTION_CHOOSE)
+                .putExtra(EXTRA_COMPUTER, computer.fingerprint.hex)
+
+        /** Opens the app where it looks for a computer, which takes the place of [insteadOf]. */
+        fun pairIntent(context: Context, insteadOf: PairedComputer?): Intent =
+            Intent(context, SettingsActivity::class.java)
+                .setAction(ACTION_PAIR)
+                .putExtra(EXTRA_COMPUTER, insteadOf?.fingerprint?.hex)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 }
 

@@ -12,14 +12,17 @@ class ReceivingTest {
     private val copied = mutableListOf<String>()
     private val offered = mutableListOf<String>()
     private val sitesShown = mutableListOf<String>()
+    private val senders = mutableListOf<String>()
     private var phoneIsBroken = false
     private val phone = object : Phone {
-        override fun copy(text: String): Boolean {
+        override fun copy(text: String, from: PairedComputer): Boolean {
+            senders += from.name
             if (!phoneIsBroken) copied += text
             return !phoneIsBroken
         }
 
-        override fun offerLink(link: WebLink): Boolean {
+        override fun offerLink(link: WebLink, from: PairedComputer): Boolean {
+            senders += from.name
             if (!phoneIsBroken) {
                 offered += link.address
                 sitesShown += link.site
@@ -27,11 +30,16 @@ class ReceivingTest {
             return !phoneIsBroken
         }
     }
+    private val macbook = PairedComputer(TestDevices.macbook.fingerprint, "macbook-pro", "c0ffee")
     private val tailnet = StandInTailnet(ownAddresses = listOf("100.64.0.20"))
     private val socket = TestDevices.phone.listen(0, InetAddress.getLoopbackAddress())
 
-    private fun listen(computer: PairedComputer? = PairedComputer(TestDevices.macbook.fingerprint, "", "")) {
-        val receiver = Receiver(phone, tailnet) { computer }
+    private val otherTailnet = StandInTailnet()
+
+    private fun listen(vararg computers: PairedComputer = arrayOf(macbook)) {
+        val receiver = Receiver(phone, { if (it == macbook) tailnet else otherTailnet }) {
+            PairedComputers(computers.toList())
+        }
         thread(isDaemon = true) { receiver.serve(socket) }
     }
 
@@ -163,6 +171,26 @@ class ReceivingTest {
     }
 
     @Test
+    fun `each paired computer can send and the phone knows which one did`() {
+        listen(macbook, PairedComputer(TestDevices.stranger.fingerprint, "mac-mini", "c0c0a"))
+
+        assertEquals("copied", send("482913", sender = TestDevices.stranger).body)
+        assertEquals("offered", send("https://example.com").body)
+
+        assertEquals(listOf("mac-mini", "macbook-pro"), senders)
+    }
+
+    @Test
+    fun `what one computer says of its address changes nothing about another`() {
+        listen(macbook, PairedComputer(TestDevices.stranger.fingerprint, "mac-mini", "c0c0a"))
+
+        connect(TestDevices.stranger).use { it.post("/send", "482913", "100.64.0.30") }
+
+        assertEquals(null, tailnet.computersAddress)
+        assertEquals(InetSocketAddress("100.64.0.30", DEVICE_PORT), otherTailnet.computersAddress)
+    }
+
+    @Test
     fun `a stranger learns no address and leaves none`() {
         listen()
 
@@ -174,7 +202,7 @@ class ReceivingTest {
 
     @Test
     fun `a phone that is not paired lets nobody in`() {
-        listen(computer = null)
+        listen(computers = emptyArray())
 
         assertEquals(403, send("482913").status)
         assertEquals(emptyList<String>(), copied)

@@ -9,33 +9,75 @@ enum Settings {
     private static let group = "group.io.github.tonytangdev.phonepaste"
     private static var shared: UserDefaults? { UserDefaults(suiteName: group) }
 
-    static var computer: PairedComputer? {
+    static var computers: PairedComputers {
         get {
-            guard let kept = shared?.stringArray(forKey: "computer"), kept.count == 3,
-                let fingerprint = Fingerprint(hex: kept[0])
-            else { return nil }
-            return PairedComputer(fingerprint: fingerprint, name: kept[2], identifier: kept[1])
+            keepTheOnlyComputer()
+            let kept = shared?.array(forKey: "computers") as? [[String]] ?? []
+            return PairedComputers(
+                kept.compactMap(computer(in:)),
+                chosen: shared?.string(forKey: "usual_computer").flatMap(Fingerprint.init(hex:)))
         }
         set {
-            shared?.set(newValue.map { [$0.fingerprint.hex, $0.identifier, $0.name] }, forKey: "computer")
+            for old in computers.all where !newValue.all.contains(where: { $0.fingerprint == old.fingerprint }) {
+                LastAddress(of: old).forget()
+            }
+            shared?.set(newValue.all.map { [$0.fingerprint.hex, $0.identifier, $0.name] }, forKey: "computers")
+            shared?.set(newValue.usual?.fingerprint.hex, forKey: "usual_computer")
         }
     }
 
-    /// The network as this device, or nil when the keychain is out of reach.
-    static var neighbourhood: NeighbourhoodOverTLS<LastAddress>? {
-        identity.map { NeighbourhoodOverTLS(identity: $0, lastSeen: LastAddress()) }
+    /// Remembers a computer paired just now, and where it was found while pairing.
+    static func add(_ computer: PairedComputer, insteadOf old: PairedComputer?) {
+        computers = computers.adding(computer, insteadOf: old?.fingerprint)
+        let found = LastAddress(of: nil)
+        let kept = LastAddress(of: computer)
+        kept.address = found.address
+        kept.tailscaleAddress = found.tailscaleAddress
+        found.forget()
+    }
+
+    /// The network as this device, or nil when the keychain is out of reach. `computer`
+    /// is nil for one that is still being paired.
+    static func neighbourhood(of computer: PairedComputer?) -> NeighbourhoodOverTLS<LastAddress>? {
+        identity.map { NeighbourhoodOverTLS(identity: $0, lastSeen: LastAddress(of: computer)) }
     }
 
     struct LastAddress: LastSeen {
+        private let name: String
+
+        init(of computer: PairedComputer?) { name = computer?.fingerprint.hex ?? "pairing" }
+
         var address: String? {
-            get { shared?.string(forKey: "computer_last_seen") }
-            nonmutating set { shared?.set(newValue, forKey: "computer_last_seen") }
+            get { shared?.string(forKey: "last_seen_\(name)") }
+            nonmutating set { shared?.set(newValue, forKey: "last_seen_\(name)") }
         }
 
         var tailscaleAddress: String? {
-            get { shared?.string(forKey: "computer_tailscale") }
-            nonmutating set { shared?.set(newValue, forKey: "computer_tailscale") }
+            get { shared?.string(forKey: "tailscale_\(name)") }
+            nonmutating set { shared?.set(newValue, forKey: "tailscale_\(name)") }
         }
+
+        func forget() {
+            address = nil
+            tailscaleAddress = nil
+        }
+    }
+
+    private static func computer(in kept: [String]) -> PairedComputer? {
+        guard kept.count == 3, let fingerprint = Fingerprint(hex: kept[0]) else { return nil }
+        return PairedComputer(fingerprint: fingerprint, name: kept[2], identifier: kept[1])
+    }
+
+    /// Up to 0.11 a device had one computer, kept under names of its own. It stays paired.
+    private static func keepTheOnlyComputer() {
+        guard let shared, let kept = shared.stringArray(forKey: "computer") else { return }
+        if let only = computer(in: kept) {
+            shared.set([kept], forKey: "computers")
+            let seen = LastAddress(of: only)
+            seen.address = shared.string(forKey: "computer_last_seen")
+            seen.tailscaleAddress = shared.string(forKey: "computer_tailscale")
+        }
+        for name in ["computer", "computer_last_seen", "computer_tailscale"] { shared.removeObject(forKey: name) }
     }
 
     /// Made the first time it is needed. It stays on this device, and is there
@@ -57,10 +99,9 @@ enum Settings {
     }
 }
 
-/// Sends to the paired computer.
-func sendToComputer(_ content: String) async -> Delivery {
-    guard let neighbourhood = Settings.neighbourhood else {
+func sendToComputer(_ content: String, _ computer: PairedComputer?) async -> Delivery {
+    guard let neighbourhood = Settings.neighbourhood(of: computer) else {
         return .failed(.locked)
     }
-    return await send(content, to: Settings.computer, over: neighbourhood)
+    return await send(content, to: computer, over: neighbourhood)
 }

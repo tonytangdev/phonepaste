@@ -24,6 +24,7 @@ Full description:
 > FROM THE PHONE
 > • Share a link or text from any app and pick PhonePaste
 > • Send the clipboard from the app, or from a Quick Settings tile
+> • Pair several computers, and pick one each time you share
 >
 > FROM THE COMPUTER
 > • One shortcut sends the clipboard to your phone
@@ -48,7 +49,7 @@ Full description:
 - **Data safety**: collects nothing, shares nothing. What is sent is encrypted from one
   of the person's devices to the other, and no one in between can read it.
 - **Foreground service**, type *connected device*:
-  - What it does: keeps a connection open for the person's own paired computer, so that
+  - What it does: keeps a connection open for the person's own paired computers, so that
     the link or text they send from it arrives while the app is closed.
   - If it is deferred or interrupted: the computer cannot reach the phone, and what was
     just sent does not arrive.

@@ -28,6 +28,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- A card: sends what was shared, or the clipboard, then goes away. -->
@@ -57,7 +60,7 @@
             </intent-filter>
         </service>
 
-        <!-- Listens for what the computer sends. -->
+        <!-- Listens for what the computers send. -->
         <service
             android:name=".ReceiveService"
             android:exported="false"

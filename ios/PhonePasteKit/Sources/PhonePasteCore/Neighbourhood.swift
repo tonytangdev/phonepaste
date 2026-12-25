@@ -1,4 +1,4 @@
-/// What the core needs from the network, and from the mathematics it may not import.
+/// One computer as the network leads to it: what the core needs from there, and from the mathematics it may not import.
 public protocol Neighbourhood: Sendable {
     /// This device's own certificate.
     var me: Fingerprint { get }

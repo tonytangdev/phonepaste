@@ -18,13 +18,13 @@ import kotlin.concurrent.thread
  * done, with whether it worked, because the computer is told so.
  */
 interface Phone {
-    fun copy(text: String): Boolean
+    fun copy(text: String, from: PairedComputer): Boolean
 
     /**
      * Offers a link to open, without opening it: the phone may be in a pocket.
      * Only [WebLink.site] may be shown: the rest can carry a sign-in token.
      */
-    fun offerLink(link: WebLink): Boolean
+    fun offerLink(link: WebLink, from: PairedComputer): Boolean
 }
 
 /** The computer stops at the same size: see `protocol/sends.txt`. */
@@ -33,10 +33,15 @@ private const val SENDER_PATIENCE_MILLIS = 5000
 private const val LONGEST_HEADER_LINE = 8192
 
 /**
- * Receives what the computer sends: text is copied, a link is offered.
- * Only the [computer] paired at that moment can make the phone do anything.
+ * Receives what the computers send: text is copied, a link is offered.
+ * Only the [computers] paired at that moment can make the phone do anything.
+ * [tailnetWith] is where the phone and one of them are.
  */
-class Receiver(private val phone: Phone, private val tailnet: Tailnet, private val computer: () -> PairedComputer?) {
+class Receiver(
+    private val phone: Phone,
+    private val tailnetWith: (PairedComputer) -> Tailnet,
+    private val computers: () -> PairedComputers,
+) {
     /** Answers senders until [listening] is closed. */
     fun serve(listening: SSLServerSocket) {
         while (true) {
@@ -91,7 +96,9 @@ class Receiver(private val phone: Phone, private val tailnet: Tailnet, private v
         headers: Map<String, String>,
         content: String,
     ): Reply {
-        if (sender != computer()?.fingerprint) return Reply(HTTP_FORBIDDEN, "this device is not allowed to send here")
+        val computer = computers().with(sender)
+            ?: return Reply(HTTP_FORBIDDEN, "this device is not allowed to send here")
+        val tailnet = tailnetWith(computer)
         tailnet.hear(headers[TAILSCALE_HEADER.lowercase()])
         // Browsers name the page a cross-site request comes from; PhonePaste never does.
         if ("origin" in headers) return Reply(HTTP_FORBIDDEN, "web pages are not allowed to send here")
@@ -101,7 +108,7 @@ class Receiver(private val phone: Phone, private val tailnet: Tailnet, private v
         val trimmed = content.trim()
         if (trimmed.isEmpty()) return Reply(HTTP_BAD_REQUEST, "nothing to send")
         val link = WebLink.from(trimmed)
-        val done = if (link == null) phone.copy(trimmed) else phone.offerLink(link)
+        val done = if (link == null) phone.copy(trimmed, computer) else phone.offerLink(link, computer)
         return when {
             !done -> Reply(HTTP_INTERNAL_ERROR, "the phone could not do that")
             else -> Reply(HTTP_OK, if (link == null) "copied" else "offered", tailnet.ownAddress)

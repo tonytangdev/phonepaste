@@ -19,21 +19,28 @@ import kotlinx.coroutines.delay
 import kotlin.concurrent.thread
 
 /**
- * Sends one thing to the computer, says what happened on a card, and disappears.
+ * Sends one thing to a computer, says what happened on a card, and disappears.
  *
  * Started from the share sheet with the shared text, or from the Quick
- * Settings tile to send the clipboard.
+ * Settings tile to send the clipboard. With several computers it asks which
+ * one, unless that was picked in the share sheet already.
  */
 class SendActivity : ComponentActivity() {
     private var sent = false
+    private var isAsking = false
+    private var target by mutableStateOf<PairedComputer?>(null)
     private var delivery by mutableStateOf<Delivery?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val computer = Settings(this).computer?.name ?: getString(R.string.your_computer)
+        val computers = Settings(this).computers
+        // A computer in the share sheet may have been removed since: then this is null, too.
+        val picked = intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID)?.let(::Fingerprint)
+        target = computers.withoutAsking(picked)
+        isAsking = target == null && computers.usual != null
         setContent {
-            SendCard(computer, delivery, onPair = ::pair, onDone = ::finish)
+            SendCard(computers.toPickFrom, target, delivery, onPick = ::sendTo, onPair = ::pair, onDone = ::finish)
             LaunchedEffect(delivery) {
                 // A failure stays until it is dismissed: it says what to do about it.
                 if (delivery == null || delivery is Delivery.Failed) return@LaunchedEffect
@@ -41,28 +48,34 @@ class SendActivity : ComponentActivity() {
                 finish()
             }
         }
-        if (intent.action == Intent.ACTION_SEND) {
-            send(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
-        }
+        if (intent.action == Intent.ACTION_SEND && !isAsking) send()
         // Otherwise the clipboard is wanted, which Android only lets an app
         // read once its window has focus: see onWindowFocusChanged.
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && intent.action == ACTION_SEND_CLIPBOARD) {
-            send(clipboardText())
-        }
+        if (hasFocus && intent.action == ACTION_SEND_CLIPBOARD && !isAsking) send()
     }
 
-    private fun send(content: String) {
+    private fun sendTo(computer: PairedComputer) {
+        if (!isAsking) return
+        target = computer
+        isAsking = false
+        send()
+    }
+
+    private fun send() {
         if (sent) return
         sent = true
+        val shared = intent.action == Intent.ACTION_SEND
+        val content = if (shared) intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty() else clipboardText()
+        val computer = target
         val appContext = applicationContext
         thread {
-            val settings = Settings(appContext)
             val outcome = sendVisibly {
-                sendToComputer(settings.computer, content, settings.encryption, DiscoveryService(appContext))
+                val neighbourhood = DiscoveryService(appContext, computer)
+                sendToComputer(computer, content, Settings(appContext).encryption, neighbourhood)
             }
             runOnUiThread {
                 delivery = outcome
@@ -73,7 +86,7 @@ class SendActivity : ComponentActivity() {
     }
 
     private fun pair() {
-        startActivity(SettingsActivity.pairIntent(this))
+        startActivity(SettingsActivity.pairIntent(this, insteadOf = target))
         finish()
     }
 

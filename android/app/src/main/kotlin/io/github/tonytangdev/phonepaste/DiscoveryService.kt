@@ -1,11 +1,13 @@
 package io.github.tonytangdev.phonepaste
 
+import android.app.Activity
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import androidx.compose.runtime.mutableStateListOf
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -15,14 +17,19 @@ import java.util.concurrent.TimeUnit
 /** A computer in sight; [isAdding] while it waits for a new device. */
 class Sighting(val name: String, val address: InetSocketAddress, val isAdding: Boolean)
 
-/** The networks Android is on: finding computers there, and being found by them. */
-class DiscoveryService(context: Context) : Neighbourhood {
+/**
+ * The networks Android is on: finding computers there, and being found by them.
+ * It keeps where [computer] is, once there is one.
+ */
+class DiscoveryService(context: Context, computer: PairedComputer? = null) : Neighbourhood {
     private val discovery = context.getSystemService(NsdManager::class.java)
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val settings = Settings(context)
 
-    override var lastAddress: InetSocketAddress? by settings::lastAddress
-    override var computersAddress: InetSocketAddress? by settings::tailscaleAddress
+    private val whereabouts = settings.whereaboutsOf(computer?.fingerprint)
+
+    override var lastAddress: InetSocketAddress? by whereabouts::lastAddress
+    override var computersAddress: InetSocketAddress? by whereabouts::tailscaleAddress
 
     override val isListening: Boolean by settings::isListening
 
@@ -125,5 +132,30 @@ class DiscoveryService(context: Context) : Neighbourhood {
         const val TYPE = "_phonepaste._tcp"
         val LOCAL = listOf(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_ETHERNET)
         const val MOST_TRIES = 5
+    }
+}
+
+/** The computers that wait for a new device, as [activity] shows them. */
+class ComputersInSight(private val activity: Activity) {
+    private val sightings = mutableStateListOf<Sighting>()
+    private var search: AutoCloseable? = null
+    val names: List<String>
+        get() = sightings.map { it.name }
+
+    fun addressOf(name: String): InetSocketAddress? = sightings.firstOrNull { it.name == name }?.address
+
+    fun look() {
+        stop()
+        sightings.clear()
+        search = DiscoveryService(activity).look { sighting ->
+            activity.runOnUiThread {
+                if (sighting.isAdding && sightings.none { it.name == sighting.name }) sightings += sighting
+            }
+        }
+    }
+
+    fun stop() {
+        search?.close()
+        search = null
     }
 }

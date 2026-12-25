@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -31,33 +32,50 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.tonytangdev.phonepaste.Delivery
+import io.github.tonytangdev.phonepaste.PairedComputer
+import io.github.tonytangdev.phonepaste.PairedComputers
 import io.github.tonytangdev.phonepaste.Problem
 import io.github.tonytangdev.phonepaste.R
 import io.github.tonytangdev.phonepaste.Whereabouts
 import kotlinx.coroutines.delay
 
-/** Sends the clipboard to the paired computer, and tries it. */
+/** Sends the clipboard to the usual computer, and tries it. */
 @Composable
 internal fun SendingScreen(
-    computer: String,
+    computers: PairedComputers,
     isSending: Boolean,
     delivery: Delivery?,
     isListening: Boolean,
     onListen: (Boolean) -> Unit,
     onSendClipboard: () -> Unit,
     onTest: () -> Unit,
-    onReplace: () -> Unit,
+    onChoose: (PairedComputer) -> Unit,
+    onAdd: () -> Unit,
+    onRemove: () -> Unit,
+    onPairAgain: () -> Unit,
 ) {
+    val computer = computers.usual?.name.orEmpty()
     var isPluggedIn by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { isPluggedIn = true }
     Plug(
         fit = if (isPluggedIn) fitAfter(delivery) else Fit.HALFWAY,
         look = lookAfter(delivery),
         parcel = parcelNow(isSending, delivery),
-        computer = { ComputerAfter(computer, delivery) },
+        computer = {
+            ComputerAfter(computer, delivery, isOneOfSeveral = computers.others.isNotEmpty())
+            if (computers.others.isNotEmpty()) OtherComputers(computers.others, isSending, onChoose)
+        },
         device = {
-            Controls(isSending, delivery, onSendClipboard, onReplace)
-            Others(isListening, onListen, onTest, onReplace)
+            Controls(isSending, delivery, onSendClipboard, onPairAgain)
+            Panel {
+                Listening(computers.all.size, isListening, onListen)
+                PanelLine()
+                PanelButton(stringResource(R.string.paired_test), onClick = onTest)
+                PanelLine()
+                PanelButton(stringResource(R.string.paired_add), leadsOn = true, onClick = onAdd)
+                PanelLine()
+                PanelButton(stringResource(R.string.paired_remove, computer), leadsOn = true, onClick = onRemove)
+            }
             AboutLinks()
         },
     )
@@ -68,13 +86,13 @@ private fun ColumnScope.Controls(
     isSending: Boolean,
     delivery: Delivery?,
     onSendClipboard: () -> Unit,
-    onReplace: () -> Unit,
+    onPairAgain: () -> Unit,
 ) {
     val middle = Modifier.align(Alignment.CenterHorizontally)
     if (delivery is Delivery.Failed) {
         ProblemWith(delivery)
         if (delivery.problem.needsPairing) {
-            BlockButton(stringResource(R.string.pair_again), onClick = onReplace)
+            BlockButton(stringResource(R.string.pair_again), onClick = onPairAgain)
         } else {
             SendClipboard(middle, onSendClipboard)
         }
@@ -100,12 +118,9 @@ private fun SendClipboard(modifier: Modifier, onClick: () -> Unit) = BlockButton
 )
 
 @Composable
-private fun Others(isListening: Boolean, onListen: (Boolean) -> Unit, onTest: () -> Unit, onReplace: () -> Unit) =
-    Panel {
-        val meaning = if (isListening) R.string.listen_on else R.string.listen_off
-        PanelSwitch(stringResource(R.string.listen), stringResource(meaning), isListening, onListen)
-        PanelLine()
-        PanelButton(stringResource(R.string.paired_test), onClick = onTest)
-        PanelLine()
-        PanelButton(stringResource(R.string.paired_replace), leadsOn = true, onClick = onReplace)
-    }
+private fun Listening(computers: Int, isOn: Boolean, onSwitch: (Boolean) -> Unit) = PanelSwitch(
+    pluralStringResource(R.plurals.listen, computers),
+    pluralStringResource(if (isOn) R.plurals.listen_on else R.plurals.listen_off, computers),
+    isOn,
+    onSwitch,
+)

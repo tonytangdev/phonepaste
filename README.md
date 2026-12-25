@@ -1,6 +1,6 @@
 # PhonePaste
 
-Send a link or a piece of text from one of your devices to this computer, over
+Send a link or a piece of text from one of your devices to your computers, over
 your Wi-Fi or from anywhere. A web link opens in the default browser; anything
 else lands on the clipboard. Nothing asks for confirmation.
 
@@ -64,7 +64,7 @@ old one. An app you built yourself does not update itself.
 3. Compare the codes, and tap **Same code** on both screens if they are.
 
 The codes differ when somebody sits between the two, so look before confirming. A
-phone is paired with one computer; a computer with any number of phones.
+phone can be paired with several computers, and a computer with several phones.
 
 Some networks, such as guest Wi-Fi, hide devices from each other, so the computer
 never shows up on the phone. With Tailscale on both, type the computer's Tailscale
@@ -85,6 +85,22 @@ Ctrl+Option+Cmd+V stays the same.
 
 An iPhone or iPad says **(only sends so far)** there until a PhonePaste that can receive
 has been open on it. Its keys then tell you so instead of sending.
+
+## Send to one of several computers
+
+Tap **Add a computer** in PhonePaste on the phone to pair it with another one. After that:
+
+- The app sends to the computer it names at the top. Tap another one under it to change
+  that; it stays that way until you change it again.
+- When you **share** something and pick PhonePaste, it asks which computer, the usual one
+  first. So does the Quick Settings tile on Android.
+- On Android, the share sheet also shows each computer by its name, which skips the
+  question. Holding PhonePaste's icon shows them too, and opens the app on the one you tap.
+
+Every paired computer can send to the phone, whichever one is at the top.
+
+**Remove** in the app forgets the computer at the top. The computer still lists the phone:
+remove it there under **Manage devices**.
 
 ## Send from anywhere
 
@@ -164,11 +180,11 @@ and nobody can tell.
 
 The app also listens for the computer (port 7778), which is why it keeps a
 permanent "Listening for your computer" notification. It accepts sends only
-from the computer it is paired with.
+from the computers it is paired with.
 
 If you only send from the phone, turn off **Listen for your computer** in the app: the
-notification goes away and nothing can arrive. The phone tells the computer, whose menu
-then says **(not listening)** and whose keys tell you so instead of sending. If the
+notification goes away and nothing can arrive. The phone tells its computers, whose menu
+then says **(not listening)** and whose keys tell you so instead of sending. If a
 computer was out of reach at that moment, it hears it the next time you open the app or
 send something.
 
