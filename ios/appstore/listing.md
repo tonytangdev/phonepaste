@@ -45,6 +45,13 @@ Description:
 >
 > PhonePaste is free and open source.
 
+What's New (0.11.1). Write it again for each version:
+
+> A tidier main screen:
+> • Send a test and Change computer now sit together in one panel
+> • Other small links are now buttons, easier to see and to tap
+> • When you send the clipboard, the paper leaves from the Paste button
+
 Keywords (100 characters at most, commas without spaces):
 
 > clipboard,copy,paste,send,link,url,text,mac,macbook,share,transfer,wifi,desktop,computer
@@ -61,7 +68,8 @@ numbers. Apple asks for a set for the iPhone with Dynamic Island, medium screen
 (1206 × 2622) and, because the app runs on iPad, one for the 13-inch iPad (2048 × 2732).
 They have no alpha channel, which App Store Connect refuses. They come
 from the simulators, with the paired computer written into the app's settings: use a
-computer named `macbook-pro`, made-up text, and a status bar in English at 9:41.
+computer named `macbook-pro`, made-up text, and a status bar in English at 9:41. Put the
+made-up text on the simulator's clipboard first: iOS dims Paste while it is empty.
 
 ## App Review
 
