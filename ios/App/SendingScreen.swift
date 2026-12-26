@@ -33,8 +33,10 @@ struct SendingScreen: View {
                 OtherComputers(others: computers.others, isSending: isSending, choose: change)
             }
             if let key, outcome == nil, arrivals.newest == nil {
-                Text("Press ⌃⌥⌘\(key) there to send its clipboard here.")
-                    .accessibilityLabel("Press Control Option Command \(key) there to send its clipboard here.")
+                Text("Press ⌃⌥⌘\(key) there (Ctrl+Alt+Win+\(key) on Windows) to send its clipboard here.")
+                    .accessibilityLabel(
+                        "Press Control Option Command \(key) there, or Control Alt Windows \(key) on Windows, to send its clipboard here."
+                    )
                     .padding(.top, 6)
                     // Keeps its place, out of the way of the paper.
                     .opacity(isSending ? 0 : 1)

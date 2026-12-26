@@ -19,7 +19,7 @@ Full description:
 > Share a link from your phone and it opens in your computer's browser. Share text and
 > it is on the computer's clipboard, ready to paste.
 >
-> PhonePaste needs its free companion app on your Mac: tonytang.dev/phonepaste
+> PhonePaste needs its free companion app on your computer: tonytang.dev/phonepaste
 >
 > FROM THE PHONE
 > • Share a link or text from any app and pick PhonePaste
@@ -49,7 +49,7 @@ Full description:
 ## App content
 
 - **App access**: all of it is available without an account. Tell the reviewer that
-  sending needs the Mac app, where to download it, and that both must be on the same Wi-Fi.
+  sending needs the computer app, where to download it, and that both must be on the same Wi-Fi.
 - **Data safety**: collects nothing, shares nothing. What is sent is encrypted from one
   of the person's devices to the other, and no one in between can read it.
 - **Foreground service**, type *connected device*:

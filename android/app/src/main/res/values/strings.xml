@@ -11,10 +11,10 @@
     <!-- Pairing. -->
     <string name="pair_looking">Looking for your computer…</string>
     <string name="pair_still_looking">Still looking…</string>
-    <string name="pair_get_it_at">On your Mac, get PhonePaste from</string>
+    <string name="pair_get_it_at">On your computer, get PhonePaste from</string>
     <string name="pair_download" translatable="false">tonytang.dev/phonepaste</string>
-    <string name="pair_get_it">1. Get PhonePaste on your Mac</string>
-    <string name="pair_send_link">Send the link to my Mac</string>
+    <string name="pair_get_it">1. Get PhonePaste on your computer</string>
+    <string name="pair_send_link">Send the link to my computer</string>
     <string name="pair_open_it">2. Open it there</string>
     <string name="pair_how">Its window looks for this device. If there is no window, choose “Add a device…” in its menu.</string>
     <string name="pair_same_wifi">Both must be on the same Wi-Fi.</string>
