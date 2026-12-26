@@ -21,7 +21,7 @@ struct LookingView: View {
             if computers.isEmpty {
                 Text(isTyping ? "Still looking…" : "Looking for your computer…").font(.title.bold())
                 if !isTyping {
-                    Text("On your Mac, get PhonePaste from")
+                    Text("On your computer, get PhonePaste from")
                     // Large text wraps after the slash, and shrinks rather than get a hyphen
                     // that somebody would type.
                     Text(Self.download.replacing("/", with: "/\u{200B}"))
@@ -62,9 +62,9 @@ struct LookingView: View {
 
     @ViewBuilder private var explain: some View {
         if computers.isEmpty {
-            Text("1. Get PhonePaste on your Mac").font(.title3.weight(.semibold))
+            Text("1. Get PhonePaste on your computer").font(.title3.weight(.semibold))
             if let link = URL(string: "https://\(Self.download)/") {
-                ShareLink("Send the link to my Mac", item: link).labelStyle(.titleOnly).buttonStyle(.block)
+                ShareLink("Send the link to my computer", item: link).labelStyle(.titleOnly).buttonStyle(.block)
             }
             Text("2. Open it there").font(.title3.weight(.semibold))
             Text("Its window looks for this device. If there is no window, choose **Add a device…** in its menu.")
